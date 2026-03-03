@@ -10,10 +10,14 @@ async function createLNPost(postData, logger) {
     const maxRetries = 3;
     const delay = 3000;
 
-    // Use test URL for development, production Unipile URL otherwise
-    let baseUrl = config.production 
-        ? `http://localhost:${config.unipile.port}` 
-        : (config.dev.testUrl.Unipile || `https://${config.unipile.dns}`);
+    const productionUnipileUrl = config.unipile?.dns
+        ? `https://${config.unipile.dns}`
+        : `http://localhost:${config.unipile.port}`;
+
+    // Use configured Unipile DNS in production; allow dev test URL override in non-production
+    const baseUrl = config.production
+        ? productionUnipileUrl
+        : (config.dev.testUrl.Unipile || productionUnipileUrl);
 
     // Endpoint for creating posts (update this to the correct endpoint)
     const endpoint = "/api/v1/posts";
