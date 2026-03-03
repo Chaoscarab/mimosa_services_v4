@@ -1,0 +1,195 @@
+/**
+ * USAGE EXAMPLE for createLNPost with S3 streaming
+ * 
+ * This file demonstrates how to use the createLNPost function
+ * with files streamed directly from S3 (no memory caching)
+ */
+
+const { createLNPost } = require('./createPost');
+const { rawQuery } = require('../../../utilities/database/postgres/queries/CorePgCRUD');
+
+/**
+ * Example: Fetch a post from the database and create it on LinkedIn
+ * 
+ * @param {string} postId - The ID of the post from scheduled_posts table
+ * @param {object} logger - Logger instance
+ */
+async function processScheduledPost(postId, logger) {
+    try {
+        // Query to get post data with attached files
+        const query = {
+            text: `
+                SELECT 
+                    sp.id,
+                    sp.text,
+                    sp."mediaAccountId",
+                    sp.provider,
+                    sp."externalLink",
+                    sp."asOrganization",
+                    ma."providerId",
+                    json_agg(
+                        json_build_object(
+                            's3Location', af."s3Location",
+                            'filename', af.filename,
+                            'mimeType', af."mimeType"
+                        )
+                    ) FILTER (WHERE af.id IS NOT NULL) as attachments
+                FROM scheduled_posts sp
+                INNER JOIN "MediaAccount" ma ON sp."mediaAccountId" = ma.id
+                LEFT JOIN post_files pf ON sp.id = pf."postId"
+                LEFT JOIN account_files af ON pf."fileId" = af.id
+                WHERE sp.id = $1
+                GROUP BY sp.id, ma."providerId"
+            `,
+            values: [postId]
+        };
+
+        const result = await rawQuery(query, logger);
+
+        if (!result.success || result.rowCount === 0) {
+            logger.error(`Post not found: ${postId}`);
+            return { error: 'Post not found' };
+        }
+
+        const postRecord = result.data[0];
+
+        // Prepare data for createLNPost
+        const postData = {
+            text: postRecord.text,
+            account_id: postRecord.mediaAccountId,
+            provider_id: postRecord.providerId,
+            asOrganization: postRecord.asOrganization,
+            externalLink: postRecord.externalLink,
+            attachments: postRecord.attachments || [],
+            deleteAfterPost: true // Delete files from S3 after successful post
+        };
+
+        logger.info(`Creating LinkedIn post for ${postRecord.mediaAccountId}`);
+
+        // Call createLNPost - files will be streamed from S3, not cached in memory
+        const response = await createLNPost(postData, logger);
+
+        if (response.error) {
+            logger.error(`Failed to create post ${postId}:`, response.error);
+            return response;
+        }
+
+        // Update the database to mark post as completed
+        const updateQuery = {
+            text: `
+                UPDATE scheduled_posts 
+                SET posted = NOW(), "updatedAt" = NOW() 
+                WHERE id = $1
+                RETURNING *
+            `,
+            values: [postId]
+        };
+
+        await rawQuery(updateQuery, logger);
+        logger.info(`Post ${postId} created successfully and marked as posted`);
+
+        return response;
+
+    } catch (error) {
+        logger.error(`Error processing scheduled post ${postId}:`, error);
+        return { error: error.message };
+    }
+}
+
+/**
+ * Example: Simple usage without database
+ */
+async function simpleExample(logger) {
+    const postData = {
+        text: 'Check out this amazing post with attachments!',
+        account_id: 'ma_123456789',
+        provider_id: 'linkedin_provider_id',
+        attachments: [
+            {
+                s3Location: 'uploads/workspace123/image1.jpg',
+                filename: 'image1.jpg',
+                mimeType: 'image/jpeg'
+            },
+            {
+                s3Location: 'uploads/workspace123/document.pdf',
+                filename: 'document.pdf',
+                mimeType: 'application/pdf'
+            }
+        ],
+        deleteAfterPost: true // Optional: delete from S3 after posting
+    };
+
+    const response = await createLNPost(postData, logger);
+    
+    if (response.error) {
+        logger.error('Post creation failed:', response.error);
+    } else {
+        logger.info('Post created successfully:', response.response);
+    }
+    
+    return response;
+}
+
+/**
+ * Example: Process all scheduled posts for today
+ */
+async function processTodaysPosts(mediaAccountId, logger) {
+    try {
+        // Get all posts scheduled for today that haven't been posted
+        const query = {
+            text: `
+                SELECT id 
+                FROM scheduled_posts 
+                WHERE "mediaAccountId" = $1 
+                AND DATE("postDate") = CURRENT_DATE
+                AND posted IS NULL
+                ORDER BY "postDate" ASC
+            `,
+            values: [mediaAccountId]
+        };
+
+        const result = await rawQuery(query, logger);
+
+        if (!result.success || result.rowCount === 0) {
+            logger.info(`No posts scheduled for today for account ${mediaAccountId}`);
+            return { processed: 0, errors: [] };
+        }
+
+        const posts = result.data;
+        const errors = [];
+        let successCount = 0;
+
+        // Process each post
+        for (const post of posts) {
+            const response = await processScheduledPost(post.id, logger);
+            
+            if (response.error) {
+                errors.push({ postId: post.id, error: response.error });
+            } else {
+                successCount++;
+            }
+
+            // Add delay between posts to respect rate limits
+            await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+
+        logger.info(`Processed ${posts.length} posts: ${successCount} successful, ${errors.length} failed`);
+        
+        return {
+            processed: posts.length,
+            successful: successCount,
+            failed: errors.length,
+            errors: errors
+        };
+
+    } catch (error) {
+        logger.error('Error processing today\'s posts:', error);
+        return { error: error.message };
+    }
+}
+
+module.exports = {
+    processScheduledPost,
+    simpleExample,
+    processTodaysPosts
+};

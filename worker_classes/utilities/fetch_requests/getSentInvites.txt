@@ -1,0 +1,323 @@
+
+
+curl request: 
+curl --request GET \
+     --url 'https://api8.unipile.com:13831/api/v1/users/invite/sent?account_id=tGLvLoQ7Q62tksHYBKQafw' \
+     --header 'X-API-KEY: KVQOjO0c.z5yJxugMOfqxeEC4htN6+2SQVSxYAJrz62XfLoILFcQ=' \
+     --header 'accept: application/json'
+     
+response:
+{
+  "object": "InvitationList",
+  "items": [
+    {
+      "object": "InvitationSent",
+      "id": "7412719371539759104",
+      "date": "Sent 3 days ago",
+      "parsed_datetime": "2026-01-02T21:09:14.886Z",
+      "invitation_text": null,
+      "invited_user": "Henrique Cunha",
+      "invited_user_id": "ACoAAA4ybRUB8Q33mnDHPLUZkAv5ZpNDU-3FyNE",
+      "invited_user_public_id": "henrique-cunha-b8592667",
+      "invited_user_description": "Partner | Head of Sales & Trading at Avenue"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7412230132343648257",
+      "date": "Sent 5 days ago",
+      "parsed_datetime": "2025-12-31T21:09:14.886Z",
+      "invitation_text": null,
+      "invited_user": "Lucas Santos",
+      "invited_user_id": "ACoAAB4p4VEBCscKN3G5aJboApL3CnD_Jdt9ep0",
+      "invited_user_public_id": "lucas-wohlers-santos",
+      "invited_user_description": "Partner | Head of Funds"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7412230099581964288",
+      "date": "Sent 5 days ago",
+      "parsed_datetime": "2025-12-31T21:09:14.886Z",
+      "invitation_text": null,
+      "invited_user": "Brian Johnson",
+      "invited_user_id": "ACoAAGCuXxgBL47Zbu8FufaqnmpBnAzdTgq94_s",
+      "invited_user_public_id": "brian-johnson-908274393",
+      "invited_user_description": "Senior Software Engineer at Skipio"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7412230083840716800",
+      "date": "Sent 5 days ago",
+      "parsed_datetime": "2025-12-31T21:09:14.886Z",
+      "invitation_text": null,
+      "invited_user": "Ipshita Deb",
+      "invited_user_id": "ACoAABkQGJEBattJQats0dNbisf1L3YHedrMafw",
+      "invited_user_public_id": "ipshitadeb",
+      "invited_user_description": "Kelley MBA’26 | Bridging Business and Technology | ex-Credit Suisse"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7412230065247186944",
+      "date": "Sent 5 days ago",
+      "parsed_datetime": "2025-12-31T21:09:14.886Z",
+      "invitation_text": null,
+      "invited_user": "Orkun Özekin",
+      "invited_user_id": "ACoAABfNbkEBg1jcD1wIi9yDdW86Fms61v4VGkw",
+      "invited_user_public_id": "orkun-ozekin",
+      "invited_user_description": "Senior Full-stack Engineer at Cloverly"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7411856186225893376",
+      "date": "Sent 6 days ago",
+      "parsed_datetime": "2025-12-30T21:09:14.886Z",
+      "invitation_text": null,
+      "invited_user": "Steven Sharp",
+      "invited_user_id": "ACoAAA5cASoBNooB9SG81svdLaeN6xTU0Q5LZeQ",
+      "invited_user_public_id": "stevensharp2",
+      "invited_user_description": "Senior Principal Systems Test Engineer"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407486736462856192",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Corbin Weiss",
+      "invited_user_id": "ACoAAEuYNXkBn3OouOiDfG78N2YSIu0la4XrT4E",
+      "invited_user_public_id": "corbin-weiss-5358a62b4",
+      "invited_user_description": "Student at Southern Adventist University"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407218045980397568",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Desta Tonge",
+      "invited_user_id": "ACoAAC9BxCEBVhoeWfuFF7WFa3DjTiZwXzx5IeA",
+      "invited_user_public_id": "desta-tonge-b9562a1a1",
+      "invited_user_description": "Founder at CheftHanded"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407217136965828608",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Kevin R.",
+      "invited_user_id": "ACoAAAuUzk4BBA2-AezC18xHKs3TwP5HAzxyurA",
+      "invited_user_public_id": "kevin-ralph",
+      "invited_user_description": "Head Of Engineering at The Cole Group"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407216760245862400",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Andrew Hansbury",
+      "invited_user_id": "ACoAADUyB2UBFbbkAQ0M2WmO4Ptw11tn0kyDbA0",
+      "invited_user_public_id": "andrew-hansbury",
+      "invited_user_description": "Software Engineer @ Amazon"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407216533766152192",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Kenta Ito",
+      "invited_user_id": "ACoAACWLHmUBkT0zq1FzNiPTw08ewhsErrWn97E",
+      "invited_user_public_id": "kenta-ito-6b1b3a156",
+      "invited_user_description": "Full Stack Software Developer at Northrop Grumman"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407216066348732417",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Bradley Romero",
+      "invited_user_id": "ACoAACR4voUBD8-tSD58-sNWh3P160OC6t4laIo",
+      "invited_user_public_id": "bradley-romero-805b08150",
+      "invited_user_description": "Testing Systems Specialist"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407215415665258498",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Evan Horbinski",
+      "invited_user_id": "ACoAAD9ZHH0BvwunngAFwylmDUPnz0NPTBzkawM",
+      "invited_user_public_id": "evan-horbinski",
+      "invited_user_description": "Applications Developer at BCBST"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407215204322811904",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Shaina Mercer",
+      "invited_user_id": "ACoAAArqIqUBeUPKmJ6ZiqL66zy_EfuCCz0flJA",
+      "invited_user_public_id": "shaina-mercer-2053aa51",
+      "invited_user_description": "On a career break"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407215007689494528",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Jeff Chinander",
+      "invited_user_id": "ACoAAAuyWGMBycJt-v4jiFhl6srPLW3Sjf4Rnds",
+      "invited_user_public_id": "jeff-chinander-39787755",
+      "invited_user_description": "Independent Consultant and Software Developer"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407214783759863809",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Farhan Shamsi",
+      "invited_user_id": "ACoAAAB8RCYBlynxb9NDqJkMSwEIXVCoXGvnAWY",
+      "invited_user_public_id": "farhanshamsi",
+      "invited_user_description": "Co-Founder/CEO Genensys"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7407213259436486656",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Juan Espinosa",
+      "invited_user_id": "ACoAAALqgOABZ_dPXJC7wDUQaRWUKJA5Rr86vSQ",
+      "invited_user_public_id": "juanespinosa1",
+      "invited_user_description": "Full Stack Software Engineer"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406850830709964800",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Zachary Keeton",
+      "invited_user_id": "ACoAABen3-MBJUm87KMG_jpWC41SvOtthVMhh8Q",
+      "invited_user_public_id": "zkeeton",
+      "invited_user_description": "Lead Software Engineer @ Engel & Völkers"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406850531748528128",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Jonathon DeLaney",
+      "invited_user_id": "ACoAAAqepnEB-t3W988lHYy2dU9qv57gyQexOTQ",
+      "invited_user_public_id": "jonathon-delaney-3a98034b",
+      "invited_user_description": "Co-Founder"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406850224989786112",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Logan B.",
+      "invited_user_id": "ACoAABtkiLsBqROQU2jEHhhHeW0ZB85d_Y9Pr3U",
+      "invited_user_public_id": "loganbateman",
+      "invited_user_description": "Software Engineer at Schweitzer Engineering Laboratories"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406849613770461184",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Andres Cavalie",
+      "invited_user_id": "ACoAADc6PrIB7LgJjos7DTgKJIk4_8QhxAUARfc",
+      "invited_user_public_id": "andres-cavalie-04237a21a",
+      "invited_user_description": "Software Engineer at Transcard"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406849307321999361",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Jonathan Alexandre",
+      "invited_user_id": "ACoAAB5vySMBAnnIQZhgyMX6ylFeOqHTN_a0JK4",
+      "invited_user_public_id": "jonathan-alexandre",
+      "invited_user_description": "Senior Cloud Engineer | Cloud Infrastructure Management"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406848683884953600",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Adam Angel",
+      "invited_user_id": "ACoAACcJTxcB_hF8FMwevGN0DNGSw-UUZhxxnRA",
+      "invited_user_public_id": "adam-angel-5b33b9163",
+      "invited_user_description": "Software Engineer"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406848198591463424",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Travis Herbert",
+      "invited_user_id": "ACoAAB3tB-YBJ7WlmGO3jowXP7yvsICOiiNUlb4",
+      "invited_user_public_id": "travis-herbert-832187120",
+      "invited_user_description": "Software Engineer"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406847700689641472",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Brandon Gustrowsky",
+      "invited_user_id": "ACoAADSpnfAB0qOqQ5N3yVe0PhK8Q3bdmI6Rg3s",
+      "invited_user_public_id": "brandon-gustrowsky",
+      "invited_user_description": "Software Developer Consultant | B.S. Computer Science at Southern Adventist University | 2 Time Web National Champion | \"It pays to be fit.\""
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406847461081907200",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Caeden Scott",
+      "invited_user_id": "ACoAAEvVwIgB8llDz8KYQoSxOuJuhn2ifNSe2b8",
+      "invited_user_public_id": "caeden-scott",
+      "invited_user_description": "Student at Southern Adventist University"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7406846717532282880",
+      "date": "Sent 2 weeks ago",
+      "parsed_datetime": "2025-12-22T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Miro Manestar",
+      "invited_user_id": "ACoAACVR1NEBXSSdm0u5IPUfsHQHbo65XZ3igWg",
+      "invited_user_public_id": "miro-manestar",
+      "invited_user_description": "Software Engineer at Tennessee Valley Authority"
+    },
+    {
+      "object": "InvitationSent",
+      "id": "7405318480033488897",
+      "date": "Sent 3 weeks ago",
+      "parsed_datetime": "2025-12-15T21:09:14.887Z",
+      "invitation_text": null,
+      "invited_user": "Prerana Lunia",
+      "invited_user_id": "ACoAAB7XN-wB7uX4wFFJ5ecPXniWm8eW3UnmQCk",
+      "invited_user_public_id": "prerana-lunia",
+      "invited_user_description": "Product Manager | Founder @ Greenbroad (Legal Tech SaaS) | AI/ML, CX & Loyalty | MBA Georgia Tech ’24"
+    }
+  ],
+  "cursor": "eyJsaW1pdCI6MTAwLCJjdXJzb3IiOjI4fQ=="
+}

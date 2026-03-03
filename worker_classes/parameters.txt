@@ -1,0 +1,62 @@
+// types:    StringParam, StringsArrParam, InExParam, BoolParam, MinMaxArrParam, UniqueParam,  
+/** 
+
+UniqueParam:
+    profile_language?: string[];// ISO 639-1 language codes.
+    company_type?: CompanyType[];
+    seniority?: { include?: SeniorityType[], exclude?: SeniorityType[] };
+    network_distance?: (1 | 2 | 3 | "GROUP")[];
+    company_headcount?: { min?: 1|11|51|201|501|1001|5001|10001; max?: 10|50|200|500|1000|5000|10000 }[];
+ */ 
+
+/*
+InExParam:
+    location?: { include?: string[], exclude?: string[] };          // retrieve search parameter type LOCATION
+    industry?: { include?: string[], exclude?: string[] };          // retrieve search parameter type INDUSTRY
+    school?: { include?: string[], exclude?: string[] };            // retrieve search parameter type SCHOOL 
+    company?: { include?: string[], exclude?: string[] };           // retrieve search parameter type COMPANY 
+    company_location?: { include?: string[], exclude?: string[] };  // retrieve search parameter type LOCATION
+    past_company?: { include?: string[], exclude?: string[] };      // retrieve search parameter type COMPANY
+    function?: { include?: string[], exclude?: string[] };          // retrieve search parameter type DEPARTMENT
+    role?: { include?: string[], exclude?: string[] };              // retrieve search parameter type JOB_TITLE
+    past_role?: { include?: string[], exclude?: string[] };         // retrieve search parameter type JOB_TITLE
+    account_lists?: {include?: string[], exclude?: string[] };      // retrieve search parameter type ACCOUNT_LISTS
+    lead_lists?: {include?: string[], exclude?: string[] };         // retrieve search parameter type LEAD_LISTS
+*/
+
+/*
+StringsArrParam:
+    persona?: string[];                                             // retrieve search parameter type PERSONA
+    connection_of?: string[];                                       // retrieve search parameter type PEOPLE
+    groups?: string[];                                              // retrieve search parameter type GROUPS
+*/
+
+/*
+BoolParam:
+    past_colleague?: boolean;
+    shared_experiences?: boolean;
+    changed_jobs?: boolean;
+    posted_on_linkedin?: boolean;
+    mentionned_in_news?: boolean;
+    viewed_your_profile_recently?: boolean;
+    messaged_recently?: boolean;
+    include_saved_leads?: boolean;
+    include_saved_accounts?: boolean;
+    following_your_company?: boolean;
+    viewed_your_profle_recently?: boolean;
+*/
+
+/*
+StringParam:
+    keywords?: string;
+    saved_search_id?: string;
+    first_name?: string;
+    last_name?: string;
+*/
+
+/**
+MinMaxArrParam:
+    tenure_at_company?: { min?: 0|1|3|6|10; max?: 1|2|5|10 }[];
+    tenure_at_role?: { min?: 0|1|3|6|10; max?: 1|2|5|10 }[];
+    tenure?: { min?: 0|1|3|6|10; max?: 1|2|5|10 }[];
+ */

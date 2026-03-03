@@ -1,0 +1,537 @@
+sales navigator search:
+
+curl --request POST \
+     --url 'https://api8.unipile.com:13831/api/v1/linkedin/search?account_id=6jsCNv6fQN-Lfy7S1xS_ow' \
+     --header 'X-API-KEY: T3Y/uETH.t8O/244b0/xOnnLbH8nwrAyYK8swDXox7bL3f/qie1Y=' \
+     --header 'accept: application/json' \
+     --header 'content-type: application/json' \
+     --data '
+{
+  "api": "sales_navigator",
+  "category": "people",
+  "location": {
+    "include": [
+      "90000097"
+    ]
+  },
+  "role": {
+    "include": [
+      "1349"
+    ]
+  }
+}
+'
+
+response: 
+{
+  "object": "LinkedinSearch",
+  "items": [
+    {
+      "type": "PEOPLE",
+      "id": "ACwAABR64QgB6ILIyiNIVnYfHsS3wz0NjgVbQOs",
+      "industry": null,
+      "name": "Shantel D.",
+      "first_name": "Shantel",
+      "last_name": "D.",
+      "member_urn": "urn:li:member:343597320",
+      "public_identifier": "shanteldunwell22",
+      "public_profile_url": "https://www.linkedin.com/in/shanteldunwell22",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAABR64QgB6ILIyiNIVnYfHsS3wz0NjgVbQOs,NAME_SEARCH,2lDw",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4D03AQEZk4vnHP3ATg/profile-displayphoto-scale_200_200/B4DZeik2TFGkAY-/0/1750779259715?e=1772064000&v=beta&t=0A0T-ojDC3An5Mun4uTBJBx_q948YMD0inG_0j9g9Z8",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4D03AQEZk4vnHP3ATg/profile-displayphoto-scale_100_100/B4DZeik2TFGkAc-/0/1750779259715?e=1772064000&v=beta&t=nf1ZUZsxgG0VJzcYtYcc2pievks89n5ksswhVoEW-Pc",
+      "network_distance": "DISTANCE_1",
+      "location": "Washington DC-Baltimore Area",
+      "headline": "Remote Customer Support Rep | Fast Learner | Detail-Oriented",
+      "summary": "I have over 10 years of experience in the sales and marketing field. I have worked in a variety of industries, including retail, hospitality, and technology. My experience has given me a deep understanding of customer needs and how to effectively market products and services to meet those needs.\n\nI have a proven track record of success in sales and marketing. I have consistently exceeded sales goals and achieved high customer satisfaction ratings. I have also developed and implemented successful marketing campaigns that have increased brand awareness and generated leads.\n\nI have a strong understanding of the latest digital marketing trends and technologies. I have used social media, email marketing, and search engine optimization to reach new customers and increase sales. I have also developed and implemented effective strategies to increase website traffic and conversions.\n\nI am an excellent communicator and have the ability to build relationships with customers and colleagues. I am also highly organized and have the ability to manage multiple projects at once. I am a team player and have the ability to work collaboratively with others to achieve success.\n\nOverall, I have the experience, skills, and knowledge to be a successful sales and marketing professional. I am confident that I can make a positive contribution to any organization.",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "World Travel Holdings",
+          "company_id": "517626",
+          "location": "Wakefield, Massachusetts, United States",
+          "industry": [
+            "Travel Arrangements"
+          ],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "months": 6
+          },
+          "tenure_at_role": {
+            "months": 6
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 9,
+            "year": 2025
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAADNuVoBHwNvg1WYwNFniRjy4RpuKaC8DOw",
+      "industry": null,
+      "name": "Gena Zak",
+      "first_name": "Gena",
+      "last_name": "Zak",
+      "member_urn": "urn:li:member:13482330",
+      "public_identifier": "genazak",
+      "public_profile_url": "https://www.linkedin.com/in/genazak",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAADNuVoBHwNvg1WYwNFniRjy4RpuKaC8DOw,NAME_SEARCH,2kxj",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQEP1n07GLZ2eg/profile-displayphoto-shrink_800_800/B4EZXQk1j1HMAc-/0/1742961073038?e=1772064000&v=beta&t=jXIrKk36ipG8HySywaXmsdLH5_R0DiuO8jPeKXc-uV8",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4E03AQEP1n07GLZ2eg/profile-displayphoto-shrink_200_200/B4EZXQk1j1HMAY-/0/1742961073018?e=1772064000&v=beta&t=yOJRH69W9xtKJAriKh8_nOAMXDSIs-N7JjhDlCsC8sw",
+      "network_distance": "DISTANCE_2",
+      "location": "Washington, Virginia, United States",
+      "headline": "Luxury Travel Advisor | Jetset Gena Travel LLC partnered with LuxRally Travel, an innovative agency with global connections using the best travel technology available.",
+      "summary": "Recognized hospitality management professional with over 15 years of experience excelling in sales and operations in a member guest focused environment.\n\nHotel experience includes all guest services departments including front desk, concierge, valet, doorman, pbx, and night audit, sales, rooms division overseeing housekeeping and engineering departments.\nPrivate Club experience focus on events, membership, Board /committee liasion and marketing all Club communications.\nOther hospitality experience includes bartending, server, security, short order cook, dishwasher, cashier and website execution and maintenance. ",
+      "pending_invitation": true,
+      "current_positions": [
+        {
+          "company": "LuxRally Travel",
+          "company_id": "96204733",
+          "location": "Miami, Florida, United States",
+          "industry": [
+            "Travel Arrangements"
+          ],
+          "role": "Luxury Travel Agent",
+          "tenure_at_company": {
+            "years": 1
+          },
+          "tenure_at_role": {
+            "years": 1
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 3,
+            "year": 2025
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false,
+      "shared_connections_count": 1,
+      "recent_posts_count": 2
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAA9inoABh1aah5h911wnWgrIuedWtFqoK-Q",
+      "industry": null,
+      "name": "Yukari Anderson",
+      "first_name": "Yukari",
+      "last_name": "Anderson",
+      "member_urn": "urn:li:member:258121344",
+      "public_identifier": "yukari-anderson-94053b72",
+      "public_profile_url": "https://www.linkedin.com/in/yukari-anderson-94053b72",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAA9inoABh1aah5h911wnWgrIuedWtFqoK-Q,NAME_SEARCH,BH7V",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/C4E03AQEiBQlctga0hg/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1516466972046?e=1772064000&v=beta&t=PPrpWG8k1U4NQo67bhwQal-rHSh6nT15OaLWDovvvxc",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/C4E03AQEiBQlctga0hg/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1516466972134?e=1772064000&v=beta&t=-hu-nTWqFBRTWx9bJpNbRUui7ylecRkFxp_ynGp1HR4",
+      "network_distance": "DISTANCE_3",
+      "location": "United States",
+      "headline": "Congressional travel arrangements",
+      "pending_invitation": true,
+      "current_positions": [
+        {
+          "company": "CATO Travel",
+          "company_id": null,
+          "location": null,
+          "industry": [],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 2,
+            "months": 11
+          },
+          "tenure_at_role": {
+            "years": 2,
+            "months": 11
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 4,
+            "year": 2023
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAABIPM0BuUYWvB_Ivgy-GTPpw8UGKDkStlE",
+      "industry": null,
+      "name": "Heidi Parsont",
+      "first_name": "Heidi",
+      "last_name": "Parsont",
+      "member_urn": "urn:li:member:4734157",
+      "public_identifier": "heidiparsont",
+      "public_profile_url": "https://www.linkedin.com/in/heidiparsont",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAABIPM0BuUYWvB_Ivgy-GTPpw8UGKDkStlE,NAME_SEARCH,zg7I",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4D03AQEG4m1mcvRzFA/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1682563546077?e=1772064000&v=beta&t=cxxNTPAqpg7n7GzsLv6zvRlI1aLtf5CQHbij_wwU5b8",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4D03AQEG4m1mcvRzFA/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1682563546077?e=1772064000&v=beta&t=YPG_Qqe4DaKvMt9Glskos32mHxIK5Rv0NHDz0K_SHdk",
+      "network_distance": "DISTANCE_2",
+      "location": "Alexandria, Virginia, United States",
+      "headline": "Marketing Hiring & Recruiting * Travel Advisor, Luxury Cruise and River Cruise Specialist * Entrepreneur * Chief Member",
+      "summary": "Marketing Hiring:  \nLooking to hire talent marketing, digital and creative professionals? TorchLight is your perfect partner. We use AI to efficiently and effectively support the recruitment and hiring process so we can help you fill any contract, fractional and permanent roles quickly.  Our expertise goes beyond just recruitment and hiring. Our team members have deep subject matter expertise as marketing and digital professionals, so we understand the industry and the skills necessary for success. Whether you're looking for contract/temporary or permanent roles, TorchLight can help. \nhttps://torchlighthire.com/\n\nTravel:  \nCEOs and busy parents. Do you need help finding time to plan your next vacation? Let Fontaine Travel take care of it for you. We understand that your time is valuable, especially your leisure time. As a busy mom and small business owner, I know firsthand the challenge of juggling responsibilities and planning family vacations. Fontaine Travel was created to help other busy professionals create memorable vacations without added stress. We handle every detail, from the first moment you imagine your adventure to your safe return home, with personalized attention to make the process smooth and efficient. Whether you're a couple, family, multi-generational group, friends, or a business looking for extraordinary travel experiences, we've got you covered. \n\nLeave the planning to us and focus on packing for the adventure of a lifetime.\n\nhttps://www.fontainetravel.com/\n\n________________________________________",
+      "pending_invitation": true,
+      "current_positions": [
+        {
+          "company": "Fontaine Travel",
+          "company_id": "87448937",
+          "description": "Fontaine Travel, a KHM Travel Group affiliate, is a full-service travel agency specializing in travel across Europe, Asia, the Caribbean and South America. Need help planning your next vacation? Maybe a girls getaway, a couples trip, a group of friends or a multi-generational getaway? Or perhaps you want to sail down the Danube on your first river cruise or explore the Mediterranean aboard your luxury yacht? Fontaine Travel can help you navigate and do the planning so you just show up and enjoy without any stress! We specialize in multi-gen, couples, family and group travel who want a customized vacation. We use our on the ground experience across 60+ countries to help you enjoy your next travel adventure and find the right fit for you and your fellow travelers. We are also certified river cruise specialists. \n\ninstagram.com/fontaine_travel\nwww.fontainetravel.com\nfacebook.com/fontainetravel",
+          "location": "Alexandria, Virginia, United States",
+          "industry": [
+            "Travel Arrangements"
+          ],
+          "role": "Owner/Travel Agent",
+          "tenure_at_company": {
+            "years": 4,
+            "months": 2
+          },
+          "tenure_at_role": {
+            "years": 4,
+            "months": 2
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 1,
+            "year": 2022
+          }
+        }
+      ],
+      "open_profile": true,
+      "premium": true,
+      "shared_connections_count": 3,
+      "recent_posts_count": 2
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAAHRMIwBs025_vPgeTFwiLwG6sMYAGMCGkg",
+      "industry": null,
+      "name": "Dana Stewart",
+      "first_name": "Dana",
+      "last_name": "Stewart",
+      "member_urn": "urn:li:member:30486668",
+      "public_identifier": "dana-rudderow-stewart",
+      "public_profile_url": "https://www.linkedin.com/in/dana-rudderow-stewart",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAAHRMIwBs025_vPgeTFwiLwG6sMYAGMCGkg,NAME_SEARCH,gEil",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQEPGfZN0lgrLg/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1709220841579?e=1772064000&v=beta&t=Bi_s_aaPiJkztfTld2HF2fku2l0cDGK_swZZHZBm6X4",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4E03AQEPGfZN0lgrLg/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1709220841579?e=1772064000&v=beta&t=AoHFl1q9uDA30RTriHsAuXot9VCKvbyMdQtWBT5klS8",
+      "network_distance": "DISTANCE_2",
+      "location": "Crofton, Maryland, United States",
+      "headline": "Travel Agent with Travelmation",
+      "summary": "Seasoned Executive Assistant and Operations Professional with 10+ years of experience supporting senior leaders, coordinating high-volume scheduling, managing travel logistics, and ensuring seamless operations. Known for discretion, attention to detail, and calm efficiency in fast-paced, mission-driven environments. Adept at balancing multiple priorities and building trusted relationships across teams and stakeholders.",
+      "pending_invitation": true,
+      "current_positions": [
+        {
+          "company": "Travelmation",
+          "company_id": "37247364",
+          "description": "Plan and book custom vacations, specializing in Disney destinations and cruise travel.\nProvide personalized recommendations for resorts, itineraries, and excursions based on client preferences and budgets.\nCoordinate full-service bookings including accommodations, park tickets, dining, transportation, and travel insurance.\nManage all client communications and trip changes, ensuring a smooth and stress-free experience from booking through return.",
+          "location": "Fort Lauderdale, Florida, United States",
+          "industry": [
+            "Leisure, Travel & Tourism"
+          ],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 3,
+            "months": 1
+          },
+          "tenure_at_role": {
+            "years": 3,
+            "months": 1
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 2,
+            "year": 2023
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false,
+      "shared_connections_count": 1
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAAuhHAkBb4-YDciShfqIVw1H8AfMzmBJvCE",
+      "industry": null,
+      "name": "Victoria Arnold",
+      "first_name": "Victoria",
+      "last_name": "Arnold",
+      "member_urn": "urn:li:member:195107849",
+      "public_identifier": "victoria-arnold-77541155",
+      "public_profile_url": "https://www.linkedin.com/in/victoria-arnold-77541155",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAAuhHAkBb4-YDciShfqIVw1H8AfMzmBJvCE,NAME_SEARCH,1lZj",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D5603AQGteG8_6E18hw/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1707509108292?e=1772064000&v=beta&t=3TXYqQ5ARKUveSCxMQwTT4nlcNCPWCc1lwjTzpYy9ng",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D5603AQGteG8_6E18hw/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1707509108292?e=1772064000&v=beta&t=-to6OyYiStk4j69vfBkfBKTYPsUuavQ1m3d-PGJ3Wss",
+      "network_distance": "DISTANCE_1",
+      "location": "Alexandria, Virginia, United States",
+      "headline": "Travel Agent",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "AAA",
+          "company_id": "2987",
+          "description": "Your one-stop shop for personalized travel planning—from flights and accommodations to tours, cruises and more! Passionate about providing expert guidance, maximizing exclusive AAA benefits and delivering exceptional service to create unforgettable experiences.",
+          "location": "United States",
+          "industry": [
+            "Consumer Services"
+          ],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "months": 8
+          },
+          "tenure_at_role": {
+            "months": 8
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 7,
+            "year": 2025
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false,
+      "shared_connections_count": 3,
+      "recent_posts_count": 1
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAAI0J7wBsrfWzYizlbMTWMJr4c9Tu8BYH7Q",
+      "industry": null,
+      "name": "Lisa McCarl",
+      "first_name": "Lisa",
+      "last_name": "McCarl",
+      "member_urn": "urn:li:member:36972476",
+      "public_identifier": "lisasmithmccarl",
+      "public_profile_url": "https://www.linkedin.com/in/lisasmithmccarl",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAAI0J7wBsrfWzYizlbMTWMJr4c9Tu8BYH7Q,NAME_SEARCH,fSkh",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQE2MDaw3gphEA/profile-displayphoto-shrink_400_400/B4EZZYCRBPHYAg-/0/1745233711525?e=1772064000&v=beta&t=T1yATbWrIZzxaE51f9D1cnywdOXTZ_FuG2_S8-cT9Gg",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4E03AQE2MDaw3gphEA/profile-displayphoto-shrink_100_100/B4EZZYCRBPHYAU-/0/1745233711500?e=1772064000&v=beta&t=SGB5gCRz3QWOP6k6zRw9klS36fz4A2Qg_qvp4fWsOHM",
+      "network_distance": "DISTANCE_1",
+      "location": "Millersville, Maryland, United States",
+      "headline": "Certified Travel Agent, Elite Cruise Counsellor, RN, MS",
+      "summary": "At McCarl Travel you receive personalized attention to help create your ideal travel experience. With 20+ years of travel agent experience, my goal is to help clients experience extraordinary travel and exclusive cost saving benefits and amenities. McCarl Travel has been featured in local and national magazines and newspapers with dozens of certifications and awards.\n \nProfessional accreditation, awards, certifications and memberships include: IATAN Accreditation, Certified Travel Agent, Top Legacy Agent Award, Elite Cruise Counselor Cruise Lines International Association, Ensemble Travel Group Top Genius Points for Travel Certifications, 2019-2022 Capital Readers Choice Award for Best Travel Agent, Inteletravel Pinnacle Advisor, Windstar Cruise Specialist, American Cruise Lines Specialist, Tauck Specialist, Marriott Hotel Excellence Agent, College of Disney Knowledge Graduate, Regent Luxury Cruise Expert, Crystal Cruise Specialist, Viking Cruise Specialist, Globus, Cosmos, Monograms and Avalon Waterways Specialist, Regent Luxury Cruise Expert, Fairmont Famous Agent, Windstar Cruises Star Specialist, Azamara World Academy Graduate, AmaWaterways River Cruise Specialist, Silversea Specialist, Seaborn Academy Graduate, Uniworld University Preferred Specialist, Rocky Mountaineer Specialist, Oceania Cruises Specialist, Holland America Line Academy Gold Graduate, Royal Caribbean Bachelor and Master of Adventure Graduate, Royal Caribbean Specialist, Carnival Specialist, Celebrity Cruises Specialist, Emerald Waterways Specialist, Adventurist Certification from UnCruise Adventures, Paul Gauguin Specialist, Hawaii Destination Specialist, and Backroads Inside Track Specialist, Pleasant Holidays Pro Ambassador La Coleccion Expert and Member of Professional Travel Agents of North America and Ensemble Travel Group.",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "McCarl Travel, LLC",
+          "company_id": null,
+          "location": null,
+          "industry": [],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 23,
+            "months": 2
+          },
+          "tenure_at_role": {
+            "years": 23,
+            "months": 2
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 1,
+            "year": 2003
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false,
+      "shared_connections_count": 12
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAAGJfJcBEyj3L2IxObz4LEv-wkjjSNaSFYw",
+      "industry": null,
+      "name": "Edel Seagren",
+      "first_name": "Edel",
+      "last_name": "Seagren",
+      "member_urn": "urn:li:member:25787543",
+      "public_identifier": "edel-seagren-41b7778",
+      "public_profile_url": "https://www.linkedin.com/in/edel-seagren-41b7778",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAAGJfJcBEyj3L2IxObz4LEv-wkjjSNaSFYw,NAME_SEARCH,muAC",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/C4E03AQGP0gYWQ7WK6w/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1571365991841?e=1772064000&v=beta&t=f4W6ncoXKcD-XjRj2SkqHmFr5P19XFuTN91y9pxKk6E",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/C4E03AQGP0gYWQ7WK6w/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1571365991913?e=1772064000&v=beta&t=kdRBxzRY562VOlA6oudyzooN4M3otOLxqSnyl4nbi3M",
+      "network_distance": "DISTANCE_3",
+      "location": "Alexandria, Virginia, United States",
+      "headline": "Travel Agent/Franchise Owner",
+      "summary": "As s travel agent, I help clients plan, choose and arrange holiday vacation, wedding and honeymoon destinations worldwide.Using a travel agent to book your holiday vacation is like using a travel matchmaker. I am an expert at finding the perfect destination to meet travelers’ needs and can customize the perfect trip for everyone.\n\n",
+      "pending_invitation": true,
+      "current_positions": [
+        {
+          "company": "Cruise Planners",
+          "company_id": null,
+          "description": "As a full service travel agent, I will help you discover exciting adventures around the world. Specializing in cruises, land and tour vacations. Individual & Group Travel, All-Inclusive Vacations & Resorts, Wine Cruises, Weddings & Honeymoons, Meetings & Corporate Incentive Travel.",
+          "location": null,
+          "industry": [],
+          "role": "Travel Agent/Franchise Owner",
+          "tenure_at_company": {
+            "years": 13,
+            "months": 7
+          },
+          "tenure_at_role": {
+            "years": 13,
+            "months": 7
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 8,
+            "year": 2012
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAACLs7ZkB8HbwPwP2oPBe1bDn6JnA7czCAMY",
+      "industry": null,
+      "name": "Ahmad Salhab",
+      "first_name": "Ahmad",
+      "last_name": "Salhab",
+      "member_urn": "urn:li:member:585952665",
+      "public_identifier": "ahmad-salhab",
+      "public_profile_url": "https://www.linkedin.com/in/ahmad-salhab",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAACLs7ZkB8HbwPwP2oPBe1bDn6JnA7czCAMY,NAME_SEARCH,fLx2",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQGASx5BMNtveQ/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1684507402020?e=1772064000&v=beta&t=A__3eaPY70AoXLXt4VoTRFnTjrmfWpur-GxQ50aAMto",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4E03AQGASx5BMNtveQ/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1684507402020?e=1772064000&v=beta&t=H2LdOZxvhYXrOKq-JD7iBs1xUin_zY23Dn43gXdJEGg",
+      "network_distance": "DISTANCE_2",
+      "location": "Ashburn, Virginia, United States",
+      "headline": "Travel & Tourism ",
+      "summary": "A travel agent with over 6 years of experience, I bring a wealth of expertise in itinerary planning, booking flights and accommodations, managing travel budgets, and providing exceptional customer service. My commitment to outstanding customer service, attention to detail, industry knowledge, and problem-solving skills have earned me a reputation for excellence in the travel industry. I am dedicated to creating unforgettable travel experiences for my clients and exceeding their expectations at every step of their journey. I am confident in my ability to continue delivering exceptional results as a travel agent and look forward to contributing my skills and expertise to further the success of my clients and my team.",
+      "pending_invitation": true,
+      "current_positions": [
+        {
+          "company": "Self-employed",
+          "company_id": null,
+          "location": null,
+          "industry": [],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 7,
+            "months": 2
+          },
+          "tenure_at_role": {
+            "years": 7,
+            "months": 2
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 1,
+            "year": 2019
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false,
+      "shared_connections_count": 1
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAACjPmLEB2FgtOZGl6JqwBCMNDMGEPD0cjQY",
+      "industry": null,
+      "name": "Teriny Shadea Daskievige",
+      "first_name": "Teriny",
+      "last_name": "Shadea Daskievige",
+      "member_urn": "urn:li:member:684693681",
+      "public_identifier": "teriny-shadea-daskievige-929376171",
+      "public_profile_url": "https://www.linkedin.com/in/teriny-shadea-daskievige-929376171",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAACjPmLEB2FgtOZGl6JqwBCMNDMGEPD0cjQY,NAME_SEARCH,QXnr",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQE5YeHeV3Hgeg/profile-displayphoto-shrink_800_800/B4EZZESfkEHgAc-/0/1744902421371?e=1772064000&v=beta&t=SnrgoDmkDQ8h3OGDKp22hhVbN-AWHBONTLMkqVvZpK8",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4E03AQE5YeHeV3Hgeg/profile-displayphoto-shrink_200_200/B4EZZESfkEHgAY-/0/1744902421478?e=1772064000&v=beta&t=0xedleA8-WsFWPF2-dchKnm8bIMm2u8DhycnNTJjkps",
+      "network_distance": "DISTANCE_1",
+      "location": "Rockville, Maryland, United States",
+      "headline": "TRAVEL agent ",
+      "summary": "To acquire a position with a progressive company where I can utilize my skills and knowledge that I have learned in school and my past experiences. To grow with the company and help achieve its goals while being an asset. Im an energetic, hardworking, well-rounded individual who is looking to obtain a position that will challenge me further as a person, as well as allow me to contribute my skills to the continued success of the company. Great customer service, quick learner, willing to learn and do anything asked of me. Very friendly and great at making others feel at ease in the workplace",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "ARCHER TRAVEL SERVICE, INC.",
+          "company_id": null,
+          "location": null,
+          "industry": [],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 1
+          },
+          "tenure_at_role": {
+            "years": 1
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 3,
+            "year": 2025
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false,
+      "shared_connections_count": 1
+    }
+  ],
+  "config": {
+    "params": {
+      "api": "sales_navigator",
+      "category": "people",
+      "location": {
+        "include": [
+          "90000097"
+        ]
+      },
+      "role": {
+        "include": [
+          "1349"
+        ]
+      }
+    }
+  },
+  "paging": {
+    "start": 0,
+    "page_count": 10,
+    "total_count": 1281
+  },
+  "cursor": "eyJhY2NvdW50X2lkIjoiNmpzQ052NmZRTi1MZnk3UzF4U19vdyIsImxpbWl0IjoxMCwic3RhcnQiOjEwLCJwYXJhbXMiOnsiYXBpIjoic2FsZXNfbmF2aWdhdG9yIiwiY2F0ZWdvcnkiOiJwZW9wbGUiLCJsb2NhdGlvbiI6eyJpbmNsdWRlIjpbIjkwMDAwMDk3Il19LCJyb2xlIjp7ImluY2x1ZGUiOlsiMTM0OSJdfX19"
+}
+
+
+parameter search curl:
+curl --request GET \
+     --url 'https://api8.unipile.com:13831/api/v1/linkedin/search/parameters?keywords=dc&service=CLASSIC&type=LOCATION&account_id=6jsCNv6fQN-Lfy7S1xS_ow' \
+     --header 'X-API-KEY: T3Y/uETH.t8O/244b0/xOnnLbH8nwrAyYK8swDXox7bL3f/qie1Y=' \
+     --header 'accept: application/json'
+response:
+{
+  "object": "LinkedinSearchParametersList",
+  "items": [
+    {
+      "object": "LinkedinSearchParameter",
+      "title": "Washington DC-Baltimore Area",
+      "id": "90000097"
+    },
+    {
+      "object": "LinkedinSearchParameter",
+      "title": "Dcheira El Jihadia, Souss-Massa, Morocco",
+      "id": "106428283"
+    },
+    {
+      "object": "LinkedinSearchParameter",
+      "title": "Dcheira, Laâyoune-Sakia El Hamra, Morocco",
+      "id": "104446804"
+    }
+  ],
+  "paging": {
+    "page_count": 3
+  }
+}

@@ -1,0 +1,18 @@
+https://developer.unipile.com/reference/postscontroller_createpost
+
+curl --request POST \
+     --url https://api1.unipile.com:13111/api/v1/posts \
+     --header 'X-API-KEY: T3Y/uETH.t8O/244b0/xOnnLbH8nwrAyYK8swDXox7bL3f/qie1Y=' \
+     --header 'accept: application/json' \
+     --header 'content-type: multipart/form-data' \
+     --form account_id=HGrPuXS9Q4-g6r_3NrdNbQ \
+     --form attachments='@this-comic-bewilders-me-v0-brq16ptvq7ig1.webp' \
+     --form attachments='@what-is-this-pin-on-trumps-jacket-v0-a00ffw6aakdg1.webp' \
+     --form repost=postIdValue \
+     --form external_link=https://www.linkedin.com/in/brandon-vanfossen/ \
+     --form 'text=This is the text for a post message'
+     
+response: {
+  "object": "PostCreated",
+  "post_id": "string"
+}

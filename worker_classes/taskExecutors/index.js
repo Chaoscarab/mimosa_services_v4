@@ -1,0 +1,94 @@
+/**
+ * Task Executors Index - Maps task types to their execution modules
+ * Each executor must export: { execute(task, processor) }
+ */
+
+const linkedinSearchId = require('./linkedinSearchId');
+const snPeopleSearch = require('./snPeopleSearch');
+const inviteTest = require('./inviteTest');
+const connectionRequest = require('./connectionRequest');
+const linkedinCreatePost = require('./linkedinCreatePost');
+const linkedinInviteClassic = require('./linkedinInviteClassic');
+const linkedinInviteSalesNavigator = require('./linkedinInviteSalesNavigator');
+const startWeekCleanup = require('./startWeekCleanup');
+const wakeUp = require('./wakeUp');
+const inviteSyncRecent = require('./inviteSyncRecent');
+const startDayCleanup = require('./startDayCleanup');
+const sleep = require('./sleep');
+const testTask = require('./testTask');
+const testRunDone = require('./testRunDone');
+
+/**
+ * Task executor registry
+ * Maps task type strings to their executor modules
+ */
+const taskExecutors = {
+    'linkedin_search_id': linkedinSearchId,
+    'sn_people_search': snPeopleSearch,
+    'invite_test': inviteTest,
+    'connection_request': connectionRequest,
+    'LINKEDIN_CREATE_POST': linkedinCreatePost,
+    'LINKEDIN_INVITE_CLASSIC': linkedinInviteClassic,
+    'LINKEDIN_INVITE_SALES_NAVIGATOR': linkedinInviteSalesNavigator,
+    'LINKEDIN_SALES_NAVIGATOR_MESSAGE': linkedinInviteSalesNavigator, // Same executor, different API label
+    'start_week_cleanup': startWeekCleanup,
+    'test_run_done': testRunDone,
+    'wake_up': wakeUp,
+    'invite_sync_recent': inviteSyncRecent,
+    'start_day_cleanup': startDayCleanup,
+    'short_sleep': sleep,
+    'long_sleep': sleep,
+    'test_task': testTask
+};
+
+/**
+ * Execute a task using the appropriate executor
+ * @param {Object} task - The task to execute
+ * @param {Object} processor - The worker instance
+ * @returns {Promise<void>}
+ */
+async function executeTask(task, processor) {
+    const startTime = Date.now();
+    const taskId = task.id || `task-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    
+    processor.activeOperations.add({taskId, startTime, type: task.type});
+
+    try {
+        processor.logger.debug('Executing task', { taskId, taskType: task.type });
+        
+        const executor = taskExecutors[task.type];
+        
+        if (!executor) {
+            throw new Error(`Unknown task type: ${task.type}`);
+        }
+        
+        await executor.execute(task, processor);
+        
+        const duration = Date.now() - startTime;
+        processor.logger.debug('Task completed', { taskId, taskType: task.type, duration });
+        
+    } catch (error) {
+        const duration = Date.now() - startTime;
+        processor.logger.error('Task execution error', {
+            taskId,
+            taskType: task.type,
+            error: error.message,
+            stack: error.stack,
+            duration
+        });
+        throw error;
+    } finally {
+        // Remove from active operations
+        for (const op of processor.activeOperations) {
+            if (op.taskId === taskId) {
+                processor.activeOperations.delete(op);
+                break;
+            }
+        }
+    }
+}
+
+module.exports = {
+    taskExecutors,
+    executeTask
+};

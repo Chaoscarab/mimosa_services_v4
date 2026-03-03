@@ -1,0 +1,278 @@
+const { rawQuery, readRecord } = require('../../../../utilities/database/postgres/queries/CorePgCRUD');
+const { getPosts, getActiveInviteSequence } = require('../../../../utilities/database/postgres/query_builders/queryBuilder');
+const { remainingCheck } = require('../../jobHandlers/jobUtilities/remainingCheck');
+const { getUnipileAccount } = require('../../fetch_requests/getUnipileAccount');
+const config = require('@config');
+
+async function getScheduledTasks() {
+
+   try {
+       // Get posts scheduled for today
+       //get unipile account when premium apis are enabled
+       let apis = await this.sqlite.helpers.getApiLimitsByAccount(this.id);
+
+       // Check if account has active Sales Navigator subscription
+       let unipileAccount = await getUnipileAccount(this.id, this.logger);
+       let hasSalesNavigator = false;
+       
+       if(unipileAccount.error || !unipileAccount.response){
+           this.logger.warn('Failed to retrieve Unipile account for subscription check', {
+               accountId: this.id,
+               error: unipileAccount.error
+           });
+       } else {
+           hasSalesNavigator = unipileAccount.response.connection_params?.im?.premiumFeatures?.includes('sales_navigator') ?? false;
+           this.logger.info('Sales Navigator subscription check', {
+               accountId: this.id,
+               hasSalesNavigator: hasSalesNavigator,
+               premiumFeatures: unipileAccount.response.connection_params?.im?.premiumFeatures || []
+           });
+       }
+
+       // Check for active invite sequences scheduled for today or earlier
+       // // Classic LinkedIn invite forms - DEPRECATED
+       // let activeInviteQuery = {
+       //     text: `SELECT psm.id, psm."peopleSearchId", psm."connectionMessageId", ps."formState"
+       //            FROM "cpeoplesearch_connectionmessage" psm
+       //            JOIN "cpeoplesearch" ps ON ps.id = psm."peopleSearchId"
+       //            WHERE psm."mediaAccountId" = $1 
+       //            AND psm."isActive" = TRUE 
+       //            AND psm."isCompleted" = FALSE
+       //            AND (ps."formState" IS NULL OR ps."formState" != 'exhausted')
+       //            AND (psm."scheduledDate" IS NULL OR DATE(psm."scheduledDate") <= CURRENT_DATE)`,
+       //     values: [this.mediaAccountId]
+       // };
+       // let activeInviteForms = await rawQuery(activeInviteQuery, this.logger);
+
+       // Sales Navigator invite forms
+       let activeSNInviteQuery = {
+           text: `SELECT snr.id, snr."peopleSearchId" as "snPeopleSearchId", snr."connectionMessageId" as "snConnectionMessageId", sns."formState"
+                  FROM "snpeoplesearch_connectionmessage" snr
+                  JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
+                  WHERE snr."mediaAccountId" = $1 
+                  AND snr."isActive" = TRUE 
+                  AND snr."isCompleted" = FALSE
+                  AND (sns."formState" IS NULL OR sns."formState" != 'exhausted')
+                  AND (snr."scheduledDate" IS NULL OR DATE(snr."scheduledDate") <= CURRENT_DATE)`,
+           values: [this.mediaAccountId]
+       };
+       let activeSNInviteForms = await rawQuery(activeSNInviteQuery, this.logger);
+       // this.logger.info(`Found ${activeInviteForms.rowCount} active invite forms (not exhausted)`);
+       this.logger.info(`Found ${activeSNInviteForms.rowCount} active Sales Navigator invite forms (not exhausted)`);
+
+       let query = getPosts(this.mediaAccountId);
+       if(this.date){
+        query.text = query.text.replace("CURRENT_DATE", `'${this.date.toISOString().split('T')[0]}'`)
+       }
+       let scheduledPosts = await rawQuery(query, this.logger);
+       this.logger.info(`Found ${scheduledPosts.rowCount} scheduled posts for today`);
+
+       let taskSchedule = [];
+       
+       // // Schedule classic connection requests if any active invite forms exist - DEPRECATED
+       // if(activeInviteForms.rowCount > 0){
+       //      let api = apis.filter(api => api.api_label === "LINKEDIN_INVITE_CLASSIC")[0];
+       //      if(!api){
+       //          throw new Error('No API method found for label: LINKEDIN_INVITE_CLASSIC');
+       //      }
+       //
+       //      let apiCheck = remainingCheck(api);
+       //      if(apiCheck.canCall){
+       //          //type: any, delayMin: any, delayMax: any, dayOfWeekOverride?: null, usageOverride?: null
+       //          //{limit_week: 200, limit_day: 80, calls_made_week: 0, calls_made_day: 0}
+       //          let algRes = await this.alogorithemScheduler(api.api_label, api.delay_min, api.delay_max, null, {limit_set_week: api.limit_set_week, limit_set_day: api.limit_set_day, limit_week: api.limit_week, limit_day: api.limit_day, calls_made_week: api.calls_made_week, calls_made_day: api.calls_made_day});
+       //          taskSchedule = algRes.callsArr; // Already returns array of arrays
+       //          this.logger.info(`Scheduled ${algRes.totalCalls} classic connection request calls in ${algRes.totalTranches} tranches`);
+       //      }  
+       // }
+
+       // Schedule Sales Navigator connection requests if any active SN invite forms exist
+       if(activeSNInviteForms.rowCount > 0){
+            this.logger.info('Processing SN invite forms', {
+                accountId: this.id,
+                snFormsFound: activeSNInviteForms.rowCount,
+                hasSalesNavigator: hasSalesNavigator,
+                unipileAccountExists: !!unipileAccount.response
+            });
+            
+            if(!hasSalesNavigator){
+                this.logger.warn('Account does not have active Sales Navigator subscription - skipping SN invites', {
+                    accountId: this.id,
+                    snFormsFound: activeSNInviteForms.rowCount,
+                    premiumFeatures: unipileAccount.response?.connection_params?.im?.premiumFeatures || [],
+                    unipileError: unipileAccount.error?.message || 'none'
+                });
+            } else {
+                this.logger.info('Sales Navigator subscription confirmed - proceeding with task creation', {
+                    accountId: this.id
+                });
+                
+                // Use LINKEDIN_SALES_NAVIGATOR_MESSAGE since that's what sendLISNInvites actually uses
+                let api = apis.filter(api => api.api_label === "LINKEDIN_SALES_NAVIGATOR_MESSAGE")[0];
+                if(!api){
+                    throw new Error('No API method found for label: LINKEDIN_SALES_NAVIGATOR_MESSAGE');
+                }
+
+                this.logger.info('API limits check', {
+                    apiLabel: api.api_label,
+                    limitDay: api.limit_day,
+                    callsMadeDay: api.calls_made_day,
+                    limitWeek: api.limit_week,
+                    callsMadeWeek: api.calls_made_week,
+                    limitMonth: api.limit_month,
+                    callsMadeMonth: api.calls_made_month,
+                    overLimitDay: api.calls_made_day - api.limit_day,
+                    overLimitWeek: api.calls_made_week - api.limit_week
+                });
+
+                let apiCheck = remainingCheck(api);
+                this.logger.info('API check result', {
+                    canCall: apiCheck.canCall,
+                    reason: apiCheck.reason || 'passed'
+                });
+                
+                if(apiCheck.canCall){
+                    this.logger.info('Calling algorithmScheduler for SN invites', {
+                        apiLabel: api.api_label,
+                        delayMin: api.delay_min,
+                        delayMax: api.delay_max
+                    });
+                    
+                    let algRes = await this.alogorithemScheduler(api.api_label, api.delay_min, api.delay_max, null, {limit_set_week: api.limit_set_week, limit_set_day: api.limit_set_day, limit_week: api.limit_week, limit_day: api.limit_day, calls_made_week: api.calls_made_week, calls_made_day: api.calls_made_day});
+                    
+                    this.logger.info('AlgorithmScheduler result for SN invites', {
+                        totalCalls: algRes.totalCalls,
+                        totalTranches: algRes.totalTranches,
+                        callsArrLength: algRes.callsArr?.length || 0
+                    });
+                    
+                    if(taskSchedule.length === 0){
+                        // No classic invites scheduled, use SN schedule as base
+                        taskSchedule = algRes.callsArr;
+                        this.logger.info(`Scheduled ${algRes.totalCalls} Sales Navigator connection request calls in ${algRes.totalTranches} tranches`);
+                    }else{
+                        // Classic invites already scheduled, merge SN invites into tranches
+                        algRes.callsArr.forEach((tranche, index) => {
+                            if(index < taskSchedule.length){
+                                taskSchedule[index].push(...tranche);
+                            }else{
+                                taskSchedule.push(tranche);
+                            }
+                        });
+                        this.logger.info(`Merged ${algRes.totalCalls} Sales Navigator connection request calls into schedule`);
+                    }
+                } else {
+                    this.logger.warn('API limits prevent SN invite task creation', {
+                        apiLabel: api.api_label,
+                        checkResult: apiCheck
+                    });
+                }  
+            }
+       }
+
+       // Add post creation tasks if we have tranches scheduled
+       if(taskSchedule.length > 0 && scheduledPosts.rowCount > 0){
+            let api = apis.filter(api => api.api_label === "LINKEDIN_CREATE_POST")[0];
+            if(!api){
+                throw new Error('No API method found for label: LINKEDIN_CREATE_POST');
+            }
+            let apiCheck = remainingCheck(api);
+            if(apiCheck.canCall){
+                let randomIndex = Math.floor(Math.random() * taskSchedule.length);
+                if(Math.random() < 0.5){ 
+                    // 50% chance to add to end of list
+                    taskSchedule[randomIndex].unshift({type: "LINKEDIN_CREATE_POST", calls: 1})
+                }else{
+                    // add to start of list
+                    taskSchedule[randomIndex].push({type: "LINKEDIN_CREATE_POST", calls: 1})
+                }
+                this.logger.info(`Added post creation task to tranche ${randomIndex}`);
+            }
+       }else if(scheduledPosts.rowCount > 0 && activeSNInviteForms.rowCount === 0){
+            // No active SN invite forms, but we have posts - create schedule just for posts
+            this.logger.info('No active SN invite forms - scheduling based on posts only');
+            let api = apis.filter(api => api.api_label === "LINKEDIN_CREATE_POST")[0];
+            if(!api){
+                throw new Error('No API method found for label: LINKEDIN_CREATE_POST');
+            }
+
+            let apiCheck = remainingCheck(api);
+            if(apiCheck.canCall){
+                let algRes = await this.alogorithemScheduler(api.api_label, 120000, 300000, null, {limit_week: api.limit_week, limit_day: api.limit_day, calls_made_week: api.calls_made_week, calls_made_day: api.calls_made_day});
+                taskSchedule = algRes.callsArr; // Already returns array of arrays
+                this.logger.info(`Scheduled ${algRes.totalCalls} post creation calls in ${algRes.totalTranches} tranches`);
+            }  
+       }
+
+       /*if(taskSchedule.length === 0){
+        taskSchedule = [[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}],[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}],[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}],[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}],[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}]]
+       }*/
+
+       
+
+       
+
+       // For test runs with no scheduled tasks, still need to call algorithmScheduler to get test_run_done
+       if(taskSchedule.length === 0){
+            this.logger.info(`No scheduled tasks for today for worker id: ${this.id}`);
+            
+            if(this.testId && config.dev.timeOutOverride){
+                // Test workers need to call algorithmScheduler even with no tasks
+                // to get proper day-of-week handling (Sunday cleanup, weekend, test_run_done)
+                this.logger.info('Test worker with no tasks - calling algorithmScheduler for test_run_done');
+                    taskSchedule = [[/*{type: "test_run_done", calls: 1}*/]]
+            }
+            
+            if(taskSchedule.length === 0){
+                taskSchedule = [[]]; // Ensure at least one empty tranche to avoid errors
+            }
+       }
+
+       const mediaAccount = await readRecord(
+            'MediaAccount', 
+            { id: this.mediaAccountId },
+            this.logger
+        );
+
+        // Validate mediaAccount exists and extract if array
+        let accountData = mediaAccount.data;
+        if (Array.isArray(accountData) && accountData.length > 0) {
+            accountData = accountData[0];
+        } else if (!accountData || (Array.isArray(accountData) && accountData.length === 0)) {
+            this.logger.warn('Media account not found for scheduling', { mediaAccountId: this.mediaAccountId });
+            // Return empty schedule if account not found
+            return [[]];
+        }
+
+      /*  if(accountData.invitesSentSynced !== true || accountData.invitesReceivedSynced !== true){
+            //add invite sync task
+            this.logger.info('Media account invites not synced - adding invite sync task', {
+                invitesSentSynced: accountData.invitesSentSynced,
+                invitesReceivedSynced: accountData.invitesReceivedSynced,
+                mediaAccountId: this.mediaAccountId
+            });
+            taskSchedule[0].unshift({type: "invite_sync", calls: 1});
+        }else{
+            this.logger.info('Media account invites already synced - only pull most recent invites', {
+                invitesSentSynced: accountData.invitesSentSynced,
+                invitesReceivedSynced: accountData.invitesReceivedSynced,
+                mediaAccountId: this.mediaAccountId
+            });
+            taskSchedule[0].unshift({type: "invite_sync_recent", calls: 1});
+
+        }*/
+
+
+
+       this.logger.info(`Returning ${taskSchedule.length} task batches for worker ${this.id}`);
+       return taskSchedule;
+       
+   } catch (e) {
+       this.logger.error(`Error fetching scheduled tasks for worker id: ${this.id}`, e);
+       throw e;
+   }
+}
+
+module.exports = {
+    getScheduledTasks
+}

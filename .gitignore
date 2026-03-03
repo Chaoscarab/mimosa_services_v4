@@ -1,0 +1,36 @@
+# Environment variables
+.env
+/devTestAPI/.env
+
+# Dependencies
+/node_modules
+/devTestAPI/node_modules
+
+# Logs folder - exclude all logs
+/logs/
+/testLogs/
+
+# PM2 files
+.pm2
+.pm2-*
+
+# General logs (fallback for any logs outside logs/)
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.temp

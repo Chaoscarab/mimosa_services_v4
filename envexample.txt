@@ -1,0 +1,61 @@
+# Mimosa Services v3 - Production Environment Configuration
+
+# Server Configuration
+NODE_ENV=production
+PORT=3000
+
+# Database Configuration
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=mimosa_production
+DB_USER=mimosa_user
+DB_PASSWORD=your_secure_password
+DB_SSL=true
+DB_SSL_REJECT_UNAUTHORIZED=false
+DB_MAX_CONNECTIONS=20
+DB_IDLE_TIMEOUT=30000
+DB_CONNECTION_TIMEOUT=60000
+
+# AWS Configuration
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_S3_BUCKET_NAME=mimosa-production-bucket
+
+# Security Configuration
+CORS_ORIGINS=https://yourdomain.com,https://app.yourdomain.com
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX_REQUESTS=100
+
+# Logging Configuration
+LOG_LEVEL=info
+LOG_DIR=/var/log/mimosa-services
+LOG_MAX_FILES=30d
+LOG_MAX_SIZE=100m
+
+# Application Configuration
+MIMOSA_URL=https://app.yourdomain.com
+WORKSPACE_ID_HEADER=X-Workspace-Id
+
+# Health Check Configuration
+HEALTH_CHECK_TIMEOUT=5000
+
+# File Upload Limits
+MAX_FILE_SIZE=52428800
+MAX_FILES_PER_REQUEST=10
+MAX_TEXT_LENGTH=10000
+
+# SSL/TLS Configuration (if handling SSL in app)
+SSL_CERT_PATH=/path/to/cert.pem
+SSL_KEY_PATH=/path/to/key.pem
+
+DB_SSL=true
+DB_SSL_REJECT_UNAUTHORIZED=false
+
+# Monitoring & Analytics
+ENABLE_METRICS=true
+METRICS_PORT=9090
+
+
+UNIPILE_DNS='api.unipile.com'
+UNIPILE_API_KEY='your_unipile_api_key'

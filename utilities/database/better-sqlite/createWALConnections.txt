@@ -1,0 +1,4 @@
+- Batch operations: Use explicit transaction boundaries (BEGIN, COMMIT, ROLLBACK) for multi-statement updates to minimize WAL contention and disk I/O.
+- Retry on collision: Be prepared to catch and log SQLITE_BUSY errors if another process or thread holds the write lock; design for safe retries or user notification in high-traffic environments.
+- Optimize checkpoints: For very high-write workloads, monitor WAL file size and checkpoint periodically. Expose checkpoint status via diagnostics if appropriate.
+

@@ -1,0 +1,617 @@
+[
+  {
+    "date": "2025-11-25",
+    "time": "19:00:00",
+    "message": "📅 Simulating Mon Nov 24 2025"
+  },
+  {
+    "date": "2025-11-25",
+    "time": "19:00:00",
+    "message": "🔄 Weekly reset triggered"
+  },
+  {
+    "date": "2025-11-25",
+    "time": "19:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 12 calls",
+    "daily": "12/15",
+    "weekly": "12/100"
+  },
+  {
+    "date": "2025-11-25",
+    "time": "19:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 16 calls",
+    "daily": "16/20",
+    "weekly": "16/100"
+  },
+  {
+    "date": "2025-11-25",
+    "time": "00:00:00",
+    "message": "📅 Simulating Tue Nov 25 2025"
+  },
+  {
+    "date": "2025-11-25",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-11-25",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 11 calls",
+    "daily": "11/15",
+    "weekly": "23/100"
+  },
+  {
+    "date": "2025-11-25",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 15 calls",
+    "daily": "15/20",
+    "weekly": "31/100"
+  },
+  {
+    "date": "2025-11-26",
+    "time": "00:00:00",
+    "message": "📅 Simulating Wed Nov 26 2025"
+  },
+  {
+    "date": "2025-11-26",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-11-26",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 12 calls",
+    "daily": "12/15",
+    "weekly": "35/100"
+  },
+  {
+    "date": "2025-11-26",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 17 calls",
+    "daily": "17/20",
+    "weekly": "48/100"
+  },
+  {
+    "date": "2025-11-27",
+    "time": "00:00:00",
+    "message": "📅 Simulating Thu Nov 27 2025"
+  },
+  {
+    "date": "2025-11-27",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-11-27",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 10 calls",
+    "daily": "10/15",
+    "weekly": "45/100"
+  },
+  {
+    "date": "2025-11-27",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 14 calls",
+    "daily": "14/20",
+    "weekly": "62/100"
+  },
+  {
+    "date": "2025-11-28",
+    "time": "00:00:00",
+    "message": "📅 Simulating Fri Nov 28 2025"
+  },
+  {
+    "date": "2025-11-28",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-11-28",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 10 calls",
+    "daily": "10/15",
+    "weekly": "55/100"
+  },
+  {
+    "date": "2025-11-28",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 14 calls",
+    "daily": "14/20",
+    "weekly": "76/100"
+  },
+  {
+    "date": "2025-11-29",
+    "time": "00:00:00",
+    "message": "📅 Simulating Sat Nov 29 2025"
+  },
+  {
+    "date": "2025-11-29",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-11-29",
+    "time": "00:00:00",
+    "message": "🏖️  Weekend - skipping"
+  },
+  {
+    "date": "2025-11-30",
+    "time": "00:00:00",
+    "message": "📅 Simulating Sun Nov 30 2025"
+  },
+  {
+    "date": "2025-11-30",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-11-30",
+    "time": "00:00:00",
+    "message": "🏖️  Weekend - skipping"
+  },
+  {
+    "date": "2025-12-01",
+    "time": "00:00:00",
+    "message": "📅 Simulating Mon Dec 01 2025"
+  },
+  {
+    "date": "2025-12-01",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-01",
+    "time": "00:00:00",
+    "message": "🔄 Weekly reset triggered"
+  },
+  {
+    "date": "2025-12-01",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 13 calls",
+    "daily": "13/15",
+    "weekly": "13/100"
+  },
+  {
+    "date": "2025-12-01",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 16 calls",
+    "daily": "16/20",
+    "weekly": "16/100"
+  },
+  {
+    "date": "2025-12-02",
+    "time": "00:00:00",
+    "message": "📅 Simulating Tue Dec 02 2025"
+  },
+  {
+    "date": "2025-12-02",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-02",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 12 calls",
+    "daily": "12/15",
+    "weekly": "25/100"
+  },
+  {
+    "date": "2025-12-02",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 17 calls",
+    "daily": "17/20",
+    "weekly": "33/100"
+  },
+  {
+    "date": "2025-12-03",
+    "time": "00:00:00",
+    "message": "📅 Simulating Wed Dec 03 2025"
+  },
+  {
+    "date": "2025-12-03",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-03",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 10 calls",
+    "daily": "10/15",
+    "weekly": "35/100"
+  },
+  {
+    "date": "2025-12-03",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 14 calls",
+    "daily": "14/20",
+    "weekly": "47/100"
+  },
+  {
+    "date": "2025-12-04",
+    "time": "00:00:00",
+    "message": "📅 Simulating Thu Dec 04 2025"
+  },
+  {
+    "date": "2025-12-04",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-04",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 12 calls",
+    "daily": "12/15",
+    "weekly": "47/100"
+  },
+  {
+    "date": "2025-12-04",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 16 calls",
+    "daily": "16/20",
+    "weekly": "63/100"
+  },
+  {
+    "date": "2025-12-05",
+    "time": "00:00:00",
+    "message": "📅 Simulating Fri Dec 05 2025"
+  },
+  {
+    "date": "2025-12-05",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-05",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 13 calls",
+    "daily": "13/15",
+    "weekly": "60/100"
+  },
+  {
+    "date": "2025-12-05",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 17 calls",
+    "daily": "17/20",
+    "weekly": "80/100"
+  },
+  {
+    "date": "2025-12-06",
+    "time": "00:00:00",
+    "message": "📅 Simulating Sat Dec 06 2025"
+  },
+  {
+    "date": "2025-12-06",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-06",
+    "time": "00:00:00",
+    "message": "🏖️  Weekend - skipping"
+  },
+  {
+    "date": "2025-12-07",
+    "time": "00:00:00",
+    "message": "📅 Simulating Sun Dec 07 2025"
+  },
+  {
+    "date": "2025-12-07",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-07",
+    "time": "00:00:00",
+    "message": "🏖️  Weekend - skipping"
+  },
+  {
+    "date": "2025-12-08",
+    "time": "00:00:00",
+    "message": "📅 Simulating Mon Dec 08 2025"
+  },
+  {
+    "date": "2025-12-08",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-08",
+    "time": "00:00:00",
+    "message": "🔄 Weekly reset triggered"
+  },
+  {
+    "date": "2025-12-08",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 13 calls",
+    "daily": "13/15",
+    "weekly": "13/100"
+  },
+  {
+    "date": "2025-12-08",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 16 calls",
+    "daily": "16/20",
+    "weekly": "16/100"
+  },
+  {
+    "date": "2025-12-09",
+    "time": "00:00:00",
+    "message": "📅 Simulating Tue Dec 09 2025"
+  },
+  {
+    "date": "2025-12-09",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-09",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 12 calls",
+    "daily": "12/15",
+    "weekly": "25/100"
+  },
+  {
+    "date": "2025-12-09",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 14 calls",
+    "daily": "14/20",
+    "weekly": "30/100"
+  },
+  {
+    "date": "2025-12-10",
+    "time": "00:00:00",
+    "message": "📅 Simulating Wed Dec 10 2025"
+  },
+  {
+    "date": "2025-12-10",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-10",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 10 calls",
+    "daily": "10/15",
+    "weekly": "35/100"
+  },
+  {
+    "date": "2025-12-10",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 17 calls",
+    "daily": "17/20",
+    "weekly": "47/100"
+  },
+  {
+    "date": "2025-12-11",
+    "time": "00:00:00",
+    "message": "📅 Simulating Thu Dec 11 2025"
+  },
+  {
+    "date": "2025-12-11",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-11",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 11 calls",
+    "daily": "11/15",
+    "weekly": "46/100"
+  },
+  {
+    "date": "2025-12-11",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 14 calls",
+    "daily": "14/20",
+    "weekly": "61/100"
+  },
+  {
+    "date": "2025-12-12",
+    "time": "00:00:00",
+    "message": "📅 Simulating Fri Dec 12 2025"
+  },
+  {
+    "date": "2025-12-12",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-12",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 12 calls",
+    "daily": "12/15",
+    "weekly": "58/100"
+  },
+  {
+    "date": "2025-12-12",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 16 calls",
+    "daily": "16/20",
+    "weekly": "77/100"
+  },
+  {
+    "date": "2025-12-13",
+    "time": "00:00:00",
+    "message": "📅 Simulating Sat Dec 13 2025"
+  },
+  {
+    "date": "2025-12-13",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-13",
+    "time": "00:00:00",
+    "message": "🏖️  Weekend - skipping"
+  },
+  {
+    "date": "2025-12-14",
+    "time": "00:00:00",
+    "message": "📅 Simulating Sun Dec 14 2025"
+  },
+  {
+    "date": "2025-12-14",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-14",
+    "time": "00:00:00",
+    "message": "🏖️  Weekend - skipping"
+  },
+  {
+    "date": "2025-12-15",
+    "time": "00:00:00",
+    "message": "📅 Simulating Mon Dec 15 2025"
+  },
+  {
+    "date": "2025-12-15",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-15",
+    "time": "00:00:00",
+    "message": "🔄 Weekly reset triggered"
+  },
+  {
+    "date": "2025-12-15",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 13 calls",
+    "daily": "13/15",
+    "weekly": "13/100"
+  },
+  {
+    "date": "2025-12-15",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 15 calls",
+    "daily": "15/20",
+    "weekly": "15/100"
+  },
+  {
+    "date": "2025-12-16",
+    "time": "00:00:00",
+    "message": "📅 Simulating Tue Dec 16 2025"
+  },
+  {
+    "date": "2025-12-16",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-16",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 12 calls",
+    "daily": "12/15",
+    "weekly": "25/100"
+  },
+  {
+    "date": "2025-12-16",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 14 calls",
+    "daily": "14/20",
+    "weekly": "29/100"
+  },
+  {
+    "date": "2025-12-17",
+    "time": "00:00:00",
+    "message": "📅 Simulating Wed Dec 17 2025"
+  },
+  {
+    "date": "2025-12-17",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-17",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 11 calls",
+    "daily": "11/15",
+    "weekly": "36/100"
+  },
+  {
+    "date": "2025-12-17",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 16 calls",
+    "daily": "16/20",
+    "weekly": "45/100"
+  },
+  {
+    "date": "2025-12-18",
+    "time": "00:00:00",
+    "message": "📅 Simulating Thu Dec 18 2025"
+  },
+  {
+    "date": "2025-12-18",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-18",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 11 calls",
+    "daily": "11/15",
+    "weekly": "47/100"
+  },
+  {
+    "date": "2025-12-18",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 17 calls",
+    "daily": "17/20",
+    "weekly": "62/100"
+  },
+  {
+    "date": "2025-12-19",
+    "time": "00:00:00",
+    "message": "📅 Simulating Fri Dec 19 2025"
+  },
+  {
+    "date": "2025-12-19",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-19",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_INVITE_CLASSIC: Made 11 calls",
+    "daily": "11/15",
+    "weekly": "58/100"
+  },
+  {
+    "date": "2025-12-19",
+    "time": "00:00:00",
+    "message": "✅ LINKEDIN_CLASSIC_PEOPLE_SEARCH: Made 14 calls",
+    "daily": "14/20",
+    "weekly": "76/100"
+  },
+  {
+    "date": "2025-12-20",
+    "time": "00:00:00",
+    "message": "📅 Simulating Sat Dec 20 2025"
+  },
+  {
+    "date": "2025-12-20",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-20",
+    "time": "00:00:00",
+    "message": "🏖️  Weekend - skipping"
+  },
+  {
+    "date": "2025-12-21",
+    "time": "00:00:00",
+    "message": "📅 Simulating Sun Dec 21 2025"
+  },
+  {
+    "date": "2025-12-21",
+    "time": "00:00:00",
+    "message": "🔄 Daily reset triggered"
+  },
+  {
+    "date": "2025-12-21",
+    "time": "00:00:00",
+    "message": "🏖️  Weekend - skipping"
+  }
+]

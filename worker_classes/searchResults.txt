@@ -1,0 +1,514 @@
+curl --request POST \
+     --url 'https://api8.unipile.com:13831/api/v1/linkedin/search?account_id=6jsCNv6fQN-Lfy7S1xS_ow' \
+     --header 'X-API-KEY: T3Y/uETH.t8O/244b0/xOnnLbH8nwrAyYK8swDXox7bL3f/qie1Y=' \
+     --header 'accept: application/json' \
+     --header 'content-type: application/json' \
+     --data '
+{
+  "api": "sales_navigator",
+  "category": "people",
+  "location": {
+    "include": [
+      "101318387"
+    ]
+  },
+  "role": {
+    "include": [
+      "1349"
+    ]
+  },
+  "network_distance": [
+    3
+  ]
+}
+'
+
+{
+  "object": "LinkedinSearch",
+  "items": [
+    {
+      "type": "PEOPLE",
+      "id": "ACwAABt3CvwB9vqO8zMfV7JNFdYI6DGGOoJCFUQ",
+      "industry": null,
+      "name": "McKenzie Paskow",
+      "first_name": "McKenzie",
+      "last_name": "Paskow",
+      "member_urn": "urn:li:member:460786428",
+      "public_identifier": "mckenziepaskow",
+      "public_profile_url": "https://www.linkedin.com/in/mckenziepaskow",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAABt3CvwB9vqO8zMfV7JNFdYI6DGGOoJCFUQ,NAME_SEARCH,gt73",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/C5603AQGeuScQHuL3-g/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1622056871100?e=1772668800&v=beta&t=b6XIEK4LQj1MAccliozA0_Bkah56cXqQ7u0B5vVF5Ao",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/C5603AQGeuScQHuL3-g/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1622056871100?e=1772668800&v=beta&t=abCAHIj_1R8oS7iM7sLR8KwtKqCi-stCyaCfPA30Wmo",
+      "network_distance": "DISTANCE_3",
+      "location": "Fort Lauderdale, Florida, United States",
+      "headline": "Named Account Executive | Cloudflare | Security, Performance & Reliability for High-Growth Startups",
+      "summary": "McKenzie is a high performing sales professional specializing in network security and cloud infrastructure. She supports Cloudflare Startups by partnering with early stage companies to help them grow and scale securely. Known for her consultative approach, she builds trusted relationships and aligns technical solutions with business outcomes. Passionate about innovation and customer success, McKenzie is driven to help organizations make smart, forward-thinking decisions in a fast-moving market.",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "Fora Travel",
+          "company_id": "74710373",
+          "description": "I specialize in planning luxurious, stress-free travel experiences, blending expert organization with a playful touch — all while pursuing my own dream of exploring the world.",
+          "location": "New York, New York, United States",
+          "industry": [
+            "Technology, Information and Internet"
+          ],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 1,
+            "months": 3
+          },
+          "tenure_at_role": {
+            "years": 1,
+            "months": 3
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 12,
+            "year": 2024
+          }
+        }
+      ],
+      "open_profile": true,
+      "premium": true
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAAv6swAB_P3sVgSWvJ32JqyJaFiMfhQd1lQ",
+      "industry": null,
+      "name": "Larry Giglio",
+      "first_name": "Larry",
+      "last_name": "Giglio",
+      "member_urn": "urn:li:member:200979200",
+      "public_identifier": "larry-giglio-4a838357",
+      "public_profile_url": "https://www.linkedin.com/in/larry-giglio-4a838357",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAAv6swAB_P3sVgSWvJ32JqyJaFiMfhQd1lQ,NAME_SEARCH,wTt8",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D5603AQGgNMWh078k5A/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1705179875593?e=1772668800&v=beta&t=oTUppXjbc4SM10YTFw8vY1KtTjdIef5lcV9Mm2NL8Zs",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D5603AQGgNMWh078k5A/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1705179875593?e=1772668800&v=beta&t=Q0Vz6elVztNm6psmrAJgIV2VCV7OTcwhrgOwsAQzdg0",
+      "network_distance": "DISTANCE_3",
+      "location": "North Palm Beach, Florida, United States",
+      "headline": "Cruise Brothers.",
+      "summary": "Cruise Brothers Travel specializes in Cruises. Please contact me for your travel needs. At times we can book you with a group rate. You may also get additional perks  as well.",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "Cruise Brothers",
+          "company_id": "1051036",
+          "description": "Cruise Brothers can arrange all your travel needs around the world. We specialize in booking Cruises at lower price. ",
+          "location": "Warwick, Rhode Island, United States",
+          "industry": [
+            "Leisure, Travel & Tourism"
+          ],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 9,
+            "months": 7
+          },
+          "tenure_at_role": {
+            "years": 9,
+            "months": 7
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 8,
+            "year": 2016
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAEh_vV0B6DKHdOTgqIPVc4KL7pIuQrlWiEQ",
+      "industry": null,
+      "name": "Emily Soliz",
+      "first_name": "Emily",
+      "last_name": "Soliz",
+      "member_urn": "urn:li:member:1216331101",
+      "public_identifier": "emily-soliz-39141b29b",
+      "public_profile_url": "https://www.linkedin.com/in/emily-soliz-39141b29b",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAEh_vV0B6DKHdOTgqIPVc4KL7pIuQrlWiEQ,NAME_SEARCH,PSX0",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D5603AQGsLOueagpbyQ/profile-displayphoto-shrink_800_800/B56ZYrmYMOH0Ag-/0/1744488204327?e=1772668800&v=beta&t=qVcV1PYOtfF1Gz6hgEvgR4sIwJl-oxpXLarFFYJo34E",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D5603AQGsLOueagpbyQ/profile-displayphoto-shrink_400_400/B56ZYrmYMOH0Ak-/0/1744488204302?e=1772668800&v=beta&t=bPhSIeUEfDvQgW3AO0jfwXAwUT0qjoo-tcS5z_cf8y0",
+      "network_distance": "DISTANCE_3",
+      "location": "Jacksonville, Florida, United States",
+      "headline": "Travel Agent | Navy Veteran | Sonography Student",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "Traveling with Emily",
+          "company_id": null,
+          "location": null,
+          "industry": [],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 2,
+            "months": 3
+          },
+          "tenure_at_role": {
+            "years": 2,
+            "months": 3
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 12,
+            "year": 2023
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAADblkCcBqVR9V0tMWLSN49mob9ASWykzWf8",
+      "industry": null,
+      "name": "Paula Ernst",
+      "first_name": "Paula",
+      "last_name": "Ernst",
+      "member_urn": "urn:li:member:921014311",
+      "public_identifier": "paula-ernst-487542218",
+      "public_profile_url": "https://www.linkedin.com/in/paula-ernst-487542218",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAADblkCcBqVR9V0tMWLSN49mob9ASWykzWf8,NAME_SEARCH,tv88",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/C5603AQEZWetCO3yJVA/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1645352937873?e=1772668800&v=beta&t=PWyBTW29Pzg0Vgl7K38BZuFSK4MwYV8wxFSAUDwrPf4",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/C5603AQEZWetCO3yJVA/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1645352937873?e=1772668800&v=beta&t=dKoVUHWx3g0JnTIEMNOvox0XyK-7ISFWyMahPfrSobI",
+      "network_distance": "DISTANCE_3",
+      "location": "Land O' Lakes, Florida, United States",
+      "headline": "VIP agent Internova (Travel Leaders)",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "Internova Travel Group",
+          "company_id": "68177267",
+          "location": "New York, New York, United States",
+          "industry": [
+            "Hospitality"
+          ],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 2,
+            "months": 5
+          },
+          "tenure_at_role": {
+            "years": 2,
+            "months": 5
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 10,
+            "year": 2023
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAC-Nbc0BeMPr76FABGwUQWyGMUoMDZIgdvw",
+      "industry": null,
+      "name": "Jay R. Hassman, ACC",
+      "first_name": "Jay R.",
+      "last_name": "Hassman, ACC",
+      "member_urn": "urn:li:member:797797837",
+      "public_identifier": "jay-r-hassman-acc-6912201a3",
+      "public_profile_url": "https://www.linkedin.com/in/jay-r-hassman-acc-6912201a3",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAC-Nbc0BeMPr76FABGwUQWyGMUoMDZIgdvw,NAME_SEARCH,0kW-",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/C4D03AQG7eYFszpddeQ/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1625938838445?e=1772668800&v=beta&t=uef61w5sYw4J7HKBnnzQZR4rVVBIkLMnofAWelofpHE",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/C4D03AQG7eYFszpddeQ/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1625938838445?e=1772668800&v=beta&t=6nYWA8rH8vr_3U7Momt8_ddck2_lW09YGaCURT10J0c",
+      "network_distance": "DISTANCE_3",
+      "location": "Lady Lake, Florida, United States",
+      "headline": "Author of Surviving with Faith | Speaker | Empowering Lives with a Story of Redemption and Purpose",
+      "summary": "I’m Jay Hassman—author of Surviving with Faith: My Spiritual Surgical Journey, ministry leader, speaker, and survivor of a near-death medical crisis that changed everything.\n\nFor decades, I lived a fast-paced life in event production, working alongside high-profile clients in sports and entertainment. But when I flatlined during emergency heart surgery and was revived after four and a half minutes, I knew God was calling me to something deeper. That experience led to a radical spiritual awakening—and ultimately, to writing my story.\n\nToday, I use my testimony to help others discover that no matter how far they’ve fallen or how broken they feel, God still writes redemption stories. I’m passionate about encouraging men, churches, and leaders who are struggling with identity, faith, or purpose. Through public speaking, mentoring, and writing, I walk alongside people who are ready to step into the life God has waiting for them.\n\nIf you’re looking for an authentic voice of faith, resilience, and second chances—or want to collaborate on ministry, publishing, or speaking opportunities—I’d love to connect.\n\n📖 Surviving with Faith is available now on Amazon.\n📩 Let’s connect: jay@kingdombizcoach.com",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "Throne of Grace Fellowship",
+          "company_id": null,
+          "location": null,
+          "industry": [],
+          "role": "Lead Pastor",
+          "tenure_at_company": {
+            "months": 10
+          },
+          "tenure_at_role": {
+            "months": 10
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 5,
+            "year": 2025
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAABhP_bsBzCeGq_RW1xEFFdfeJ4pbtUMQkPo",
+      "industry": null,
+      "name": "Karen Ramirez Toro",
+      "first_name": "Karen",
+      "last_name": "Ramirez Toro",
+      "member_urn": "urn:li:member:407895483",
+      "public_identifier": "karen-ramirez-toro",
+      "public_profile_url": "https://www.linkedin.com/in/karen-ramirez-toro",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAABhP_bsBzCeGq_RW1xEFFdfeJ4pbtUMQkPo,NAME_SEARCH,Eqbc",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQHqZXHyWByZ1w/profile-displayphoto-scale_100_100/B4EZtdxP9RHcAc-/0/1766804750827?e=1772668800&v=beta&t=fLNfXBCdYOaMdt-XIK20sjGdYCeajyEpgmYyP6B9eac",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4E03AQHqZXHyWByZ1w/profile-displayphoto-scale_400_400/B4EZtdxP9RHcAg-/0/1766804750828?e=1772668800&v=beta&t=_U4BbFrNVGv1JaGU6xNP4E7CJxIS3TiVomfhZty8whw",
+      "network_distance": "DISTANCE_3",
+      "location": "Davenport, Florida, United States",
+      "headline": "Customer Experience | Social Media & Marketing | Digital Engagement",
+      "summary": "I’m a dependable, detail-oriented professional who genuinely enjoys helping others and creating positive, welcoming experiences. Whether I’m supporting a team or working directly with customers. I bring organization, patience, and a positive attitude to everything I do.\n\nI have experience in administrative support, guest services, where I’ve learned how important clear communication, adaptability, and reliability truly are. With a degree in Media Communications, I’m passionate about connecting with people, solving problems, and keeping day-to-day operations running smoothly.\n\nI love reading and sports both of which keep me motivated, curious, and balanced. I believe that personal growth and professional development go hand in hand, and I’m always open to learning new skills and taking on new challenges.\n\nI’m known for being approachable, organized, and easy to work with, and I take pride in contributing to positive, productive environments. I’m currently open to opportunities where I can continue growing while making a meaningful impact.",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "Magical Vacation Planner",
+          "company_id": "2283869",
+          "description": "• Engage with clients to understand their vacation preferences, budget, and travel goals.\n• Offer personalized vacation options, suggesting destinations and accommodations based on the client’s interests and preferences.\n• Provide expert advice on travel options, including the best time to travel, destination safety, local events, and unique experiences.\n• Keep  up-to-date with the latest information in travel, including emerging destinations, popular travel experiences, and new services or products.\n• Attend training sessions, webinars, and conferences to improve product knowledge and stay informed about industry.\n• Manage and maintain client records, booking details, and correspondence in a well-organized manner.",
+          "location": "Mitchell, Indiana, United States",
+          "industry": [
+            "Travel Arrangements"
+          ],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 6,
+            "months": 8
+          },
+          "tenure_at_role": {
+            "years": 6,
+            "months": 8
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 7,
+            "year": 2019
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAAPdBpwBb0AmFu9gWkZb8o4vQ52mWwBUvlM",
+      "industry": null,
+      "name": "Ryan Joy",
+      "first_name": "Ryan",
+      "last_name": "Joy",
+      "member_urn": "urn:li:member:64816796",
+      "public_identifier": "ryanjoy1",
+      "public_profile_url": "https://www.linkedin.com/in/ryanjoy1",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAAPdBpwBb0AmFu9gWkZb8o4vQ52mWwBUvlM,NAME_SEARCH,850-",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4D03AQG1BWcV67P7Hw/profile-displayphoto-shrink_100_100/B4DZTalUaPHIAU-/0/1738834004813?e=1772668800&v=beta&t=JPzDWpi9HfjG3fjCgdde_JtnTIkso7TOr6emgVJkJsA",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4D03AQG1BWcV67P7Hw/profile-displayphoto-shrink_200_200/B4DZTalUaPHIAY-/0/1738834004739?e=1772668800&v=beta&t=AM_cgRP47tla0olWE-Fw4flMmqUKi9bZhIFbYq3IMp8",
+      "network_distance": "DISTANCE_3",
+      "location": "Port St Lucie, Florida, United States",
+      "headline": "I help people take a vacation they've always dreamed about! | Ex IBMer | Clarkson '06 | Sigma Chi | BOLD AND DARING! | Life is short. Have a 🍪 Eat a Pizza 🍕 Go on a Vacation | \nRelaxed! - Professional Travel Advisor",
+      "summary": "I'm on a mission to infuse more Joy, Gratitude, Friendship, Hope, and Growth into our world. Travel isn't just my profession—it's the vehicle I've chosen to bring these core values to life. \n\nFrom unforgettable group getaways and elegant destination weddings to curated African safaris, Disney park escapes, and refined cruise journeys, I specialize in creating unforgettable moments with every detail expertly handled.\n\nLife is short. Eat a cookie 🍪. Have a Pizza 🍕. Go on a Vacation 🌴.\n\nFrom my Project Management experience as an ex IBMer to my entrepreneurship studies at Clarkson University and the values I sharpened as a Sigma Chi - it all shows up in how I help you plan your dream vacation!",
+      "pending_invitation": true,
+      "current_positions": [
+        {
+          "company": "Creating Magic Vacations",
+          "company_id": "35442523",
+          "description": "Specializing in creating unforgettable moments with every detail expertly handled:\n\n🌍 Group Travel: Thoughtfully planned retreats, reunions, and celebrations.\n💍 Destination Weddings: Stress-free ceremonies in stunning locations.\n🦓 African Safaris: Expertly crafted itineraries blending luxury, culture, and authentic wildlife encounters.\n🏰 Disney Resorts: Concierge-level planning for the most magical of trips\n🛳️ Cruising: Ocean and river cruises, from boutique ships to expedition voyages.",
+          "location": "Windermere, Florida, United States",
+          "industry": [
+            "Travel Arrangements"
+          ],
+          "role": "Travel Agent",
+          "tenure_at_company": {
+            "years": 2,
+            "months": 10
+          },
+          "tenure_at_role": {
+            "years": 2,
+            "months": 10
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 5,
+            "year": 2023
+          }
+        }
+      ],
+      "open_profile": true,
+      "premium": true,
+      "recent_posts_count": 2
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAAY8YTcBvA_00w4z4P7_z5BWkFrMZmemHjM",
+      "industry": null,
+      "name": "Datrena N.",
+      "first_name": "Datrena",
+      "last_name": "N.",
+      "member_urn": "urn:li:member:104620343",
+      "public_identifier": "datrena-n-21b0542b",
+      "public_profile_url": "https://www.linkedin.com/in/datrena-n-21b0542b",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAAY8YTcBvA_00w4z4P7_z5BWkFrMZmemHjM,NAME_SEARCH,dWz3",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQEQ5W2qBOnOUg/profile-displayphoto-shrink_100_100/B4EZVFLrBQH0AU-/0/1740622443203?e=1772668800&v=beta&t=YyV8etwcTtmla_XALopQdQI9v-hkaynJMiSLNNiB0is",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4E03AQEQ5W2qBOnOUg/profile-displayphoto-shrink_400_400/B4EZVFLrBQH0Ag-/0/1740622443186?e=1772668800&v=beta&t=ISRbru_98x-MUSCntXozNujzHZZQHq-iChA2Hr9yLqk",
+      "network_distance": "DISTANCE_3",
+      "location": "Jacksonville, Florida, United States",
+      "headline": "Medical Assistant skilled in Healthcare Analytics and Digital Strategy",
+      "summary": "With over three decades of experience in healthcare administration and a passion for business strategy, I currently thrive as a Medical Assistant at Cancer Specialists of North Florida, where my expertise in healthcare analytics intersects with compassionate patient care. At Travel, my role as a Travel Agent harnesses my strategic acumen, fostering seamless experiences for clients. My mission is to integrate digital healthcare insights and ethical leadership to enhance service delivery while aligning with the core values and culture of the organization. My certifications in AI, IoT, Robotics, and Blockchain, along with leadership ethics, form the backbone of my commitment to continuous improvement and innovation in both healthcare and travel industries.",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "Cancer Specialists of North Florida",
+          "company_id": "2316250",
+          "description": "I effectively managed various administrative and clinical tasks to support patient care and safety.  \n\n• Scheduled appointments and prepared medical records, optimizing office workflow.  \n• Drew blood samples and operated the Abbott CBC machine, ensuring accurate lab results.  \n• Monitored safety equipment and protocols, documenting incidents to maintain a secure environment.",
+          "location": "Jacksonville, Florida, United States",
+          "industry": [
+            "Medical Practices"
+          ],
+          "role": "Medical Assistant",
+          "tenure_at_company": {
+            "years": 31,
+            "months": 9
+          },
+          "tenure_at_role": {
+            "years": 31,
+            "months": 9
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 6,
+            "year": 1994
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAABD0XJkBh9atKkTM9L-VSwgtGALbJQiS5qc",
+      "industry": null,
+      "name": "Samantha Kriger",
+      "first_name": "Samantha",
+      "last_name": "Kriger",
+      "member_urn": "urn:li:member:284449945",
+      "public_identifier": "samantha-kriger-2a13187b",
+      "public_profile_url": "https://www.linkedin.com/in/samantha-kriger-2a13187b",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAABD0XJkBh9atKkTM9L-VSwgtGALbJQiS5qc,NAME_SEARCH,JnIW",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQGeP5399dIV7A/profile-displayphoto-scale_200_200/B4EZvORvD1HIAc-/0/1768692315435?e=1772668800&v=beta&t=LVxafL1B7v9IEyknAoNdW3ikk0fAwT-0Jbb8SCH6AFg",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D4E03AQGeP5399dIV7A/profile-displayphoto-scale_100_100/B4EZvORvD1HIAg-/0/1768692315435?e=1772668800&v=beta&t=ii749oSONSLREBruel_ZhO7LqvMi1E6ffuoaTy8bIRg",
+      "network_distance": "DISTANCE_3",
+      "location": "Orlando, Florida, United States",
+      "headline": "Seeking Job In Data Entry",
+      "pending_invitation": true,
+      "current_positions": [
+        {
+          "company": "Liberty Mutual Insurance",
+          "company_id": "2701",
+          "description": "-Worked as remote call center agent answering all incoming calls in high call volume, call center environment \n-Provided excellent customer service while educating customers on their business audits and reason for audit",
+          "location": "Boston, Massachusetts, United States",
+          "industry": [
+            "Insurance"
+          ],
+          "role": "Customer Service Representative",
+          "tenure_at_company": {
+            "years": 4,
+            "months": 10
+          },
+          "tenure_at_role": {
+            "years": 4,
+            "months": 10
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 5,
+            "year": 2021
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    },
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAACED3gB-GbEf1Mj8KLxcn3nU6KAWkFPGjk",
+      "industry": null,
+      "name": "Tanisha V.",
+      "first_name": "Tanisha",
+      "last_name": "V.",
+      "member_urn": "urn:li:member:8654712",
+      "public_identifier": "tanisha-v-620a942",
+      "public_profile_url": "https://www.linkedin.com/in/tanisha-v-620a942",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAACED3gB-GbEf1Mj8KLxcn3nU6KAWkFPGjk,NAME_SEARCH,zlCA",
+      "profile_picture_url": "https://media.licdn.com/dms/image/v2/D5603AQFuHP6C_mJU7Q/profile-displayphoto-shrink_100_100/profile-displayphoto-shrink_100_100/0/1684338458758?e=1772668800&v=beta&t=YvC4ibqgLNYouAqfYEd3OGm7et_jabi8OEdR91MPb3o",
+      "profile_picture_url_large": "https://media.licdn.com/dms/image/v2/D5603AQFuHP6C_mJU7Q/profile-displayphoto-shrink_800_800/profile-displayphoto-shrink_800_800/0/1684338458758?e=1772668800&v=beta&t=y9MNYF-sNHxMZnB2OiE02hsjL5Fl01aKp8gz7nkNdcU",
+      "network_distance": "DISTANCE_3",
+      "location": "Miami-Fort Lauderdale Area",
+      "headline": "Program Evaluation Consultant",
+      "summary": "Specialties: Program Evaluation, Instructional Design, Training, Coaching, Organizational Development, Grant Review, Field Work",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "InteleTravel.com",
+          "company_id": "10222133",
+          "description": "• Communicate with clients via phone or email to discuss their travel interests.\n• Research and provide suggestions on destinations, flights, hotel, cruises, activities and transportation options.\n• Create detailed itineraries that meet clients’  budget, needs and expectations.\n• Cross sells relevant products to enhance the trip experience.\n• Use travel software to book all aspects of the client's trip, including travel insurance.\n• Process payments on behalf of the client.\n• Distribute all necessary documents to clients - before and after travel.\n• Provide technical support during the trip in case of any changes or issues.\n• Offer exceptional customer service to clients.\n• Maintain relationships with travel partners and vendors.",
+          "location": "Delray Beach, Florida, United States",
+          "industry": [
+            "Travel Arrangements"
+          ],
+          "role": "Grandview Destinations Travel Agent",
+          "tenure_at_company": {
+            "years": 5,
+            "months": 11
+          },
+          "tenure_at_role": {
+            "years": 5,
+            "months": 11
+          },
+          "skills": null,
+          "company_url": null,
+          "start": {
+            "month": 4,
+            "year": 2020
+          }
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    }
+  ],
+  "config": {
+    "params": {
+      "api": "sales_navigator",
+      "category": "people",
+      "location": {
+        "include": [
+          "101318387"
+        ]
+      },
+      "role": {
+        "include": [
+          "1349"
+        ]
+      },
+      "network_distance": [
+        3
+      ]
+    }
+  },
+  "paging": {
+    "start": 0,
+    "page_count": 10,
+    "total_count": 3643
+  },
+  "cursor": "eyJhY2NvdW50X2lkIjoiNmpzQ052NmZRTi1MZnk3UzF4U19vdyIsImxpbWl0IjoxMCwic3RhcnQiOjEwLCJwYXJhbXMiOnsiYXBpIjoic2FsZXNfbmF2aWdhdG9yIiwiY2F0ZWdvcnkiOiJwZW9wbGUiLCJsb2NhdGlvbiI6eyJpbmNsdWRlIjpbIjEwMTMxODM4NyJdfSwicm9sZSI6eyJpbmNsdWRlIjpbIjEzNDkiXX0sIm5ldHdvcmtfZGlzdGFuY2UiOlszXX19"
+}
