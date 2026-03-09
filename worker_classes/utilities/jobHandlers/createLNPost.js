@@ -175,12 +175,9 @@ async function createLNPost () {
                             this.logger.info(`Deleted ${s3KeysToDelete.length} files from S3 after successful post`);
                         }
                         
-                        // Extract post_file IDs for bulk deletion
-                        const postFileIds = filesResult.data.map(fileLink => fileLink.id);
-                        
-                        // Execute bulk database deletions
+                        // Execute bulk database deletions (post_files has composite PK: fileId + postId, no id column)
                         const deletionResults = await Promise.allSettled([
-                            postFileIds.length > 0 ? deleteManyRecords('post_files', { id: postFileIds }, this.logger) : Promise.resolve({ success: true, rowCount: 0 }),
+                            deleteManyRecords('post_files', { postId: [posts.id] }, this.logger),
                             fileIdsToDelete.length > 0 ? deleteManyRecords('account_files', { id: fileIdsToDelete }, this.logger) : Promise.resolve({ success: true, rowCount: 0 })
                         ]);
                         
