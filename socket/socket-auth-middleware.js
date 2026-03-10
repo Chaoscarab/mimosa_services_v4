@@ -217,9 +217,8 @@ function validateToken(decoded) {
     return { valid: false, reason: 'Missing user ID in token' };
   }
 
-  if (!decoded.workspaceId) {
-    return { valid: false, reason: 'Missing workspace ID in token' };
-  }
+  // workspaceId is optional - the main page is not workspace-specific
+  // Workspace validation happens at the handler level using payload data
 
   // Token purpose and permissions are optional
   // If purpose is specified, validate it
@@ -251,8 +250,8 @@ function validateToken(decoded) {
     return { valid: false, reason: 'Token too old' };
   }
 
-  // Additional workspace validation if needed
-  if (decoded.workspaceId.length < 3) {
+  // Validate workspace ID format only if present
+  if (decoded.workspaceId && decoded.workspaceId.length < 3) {
     return { valid: false, reason: 'Invalid workspace ID format' };
   }
 
@@ -267,7 +266,7 @@ function validateToken(decoded) {
 function attachUserToSocket(socket, decoded) {
   // Sanitize and attach user data
   socket.userId = String(decoded.userId).substring(0, 100); // Limit length
-  socket.workspaceId = String(decoded.workspaceId).substring(0, 100);
+  socket.workspaceId = decoded.workspaceId ? String(decoded.workspaceId).substring(0, 100) : null;
   socket.permissions = Array.isArray(decoded.permissions) ? decoded.permissions : [];
   socket.userRole = decoded.role || 'user';
   socket.userEmail = decoded.userEmail || null;

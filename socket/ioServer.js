@@ -4,6 +4,7 @@ const { authenticateSocket } = require('./socket-auth-middleware');
 const WorkerManager = require('../worker_classes/workerManager');
 const { AppLogger } = require('../utilities/winston/winston');
 const shutdownState = require('../utilities/shutdown');
+const { rawQuery } = require('../utilities/database/postgres/queries/CorePgCRUD');
 
 // Production constants
 const SOCKET_TIMEOUT = 30000; // 30 seconds
@@ -18,6 +19,61 @@ let io;
 let manager;
 let connectionCounts = new Map(); // Track connections per IP for DoS protection
 let heartbeatIntervals = new Map(); // Track heartbeat intervals per socket
+
+/**
+ * Query all workspaces a user belongs to and their media accounts.
+ * Uses the Prisma implicit _WorkspaceUsers join table.
+ * @param {string} userId 
+ * @param {Object} socketLogger 
+ * @returns {Object} { workspaceIds: string[], mediaAccountIds: string[], workspaceAccountMap: Map }
+ */
+async function getUserWorkspacesAndAccounts(userId, socketLogger) {
+  const workspaceIds = [];
+  const mediaAccountIds = [];
+  const workspaceAccountMap = new Map(); // workspaceId -> [mediaAccountId, ...]
+
+  try {
+    // Get all workspace IDs for this user (owner or member)
+    const workspaceQuery = {
+      text: `SELECT DISTINCT w.id FROM "Workspace" w
+             LEFT JOIN "_WorkspaceUsers" wu ON wu."B" = w.id
+             WHERE w."ownerId" = $1 OR wu."A" = $1`,
+      values: [userId]
+    };
+    const wsResult = await rawQuery(workspaceQuery, socketLogger);
+
+    if (wsResult?.success && wsResult.data?.length > 0) {
+      for (const row of wsResult.data) {
+        workspaceIds.push(row.id);
+      }
+
+      // Get all media accounts for those workspaces
+      const placeholders = workspaceIds.map((_, i) => `$${i + 1}`).join(', ');
+      const accountQuery = {
+        text: `SELECT id, "workspaceId" FROM "MediaAccount" WHERE "workspaceId" IN (${placeholders})`,
+        values: workspaceIds
+      };
+      const accResult = await rawQuery(accountQuery, socketLogger);
+
+      if (accResult?.success && accResult.data?.length > 0) {
+        for (const row of accResult.data) {
+          mediaAccountIds.push(row.id);
+          if (!workspaceAccountMap.has(row.workspaceId)) {
+            workspaceAccountMap.set(row.workspaceId, []);
+          }
+          workspaceAccountMap.get(row.workspaceId).push(row.id);
+        }
+      }
+    }
+  } catch (error) {
+    socketLogger.error('Failed to fetch user workspaces and accounts', {
+      userId,
+      error: error.message
+    });
+  }
+
+  return { workspaceIds, mediaAccountIds, workspaceAccountMap };
+}
 
 
 
@@ -114,7 +170,6 @@ function initializeSocketIO(server, customLogger) {
         socketLogger.info('Socket authenticated successfully:', {
           socketId: socket.id,
           userId: socket.userId,
-          workspaceId: socket.workspaceId,
           clientIP: socket.handshake.address
         });
         
@@ -132,7 +187,7 @@ function initializeSocketIO(server, customLogger) {
   });
 
   // Handle socket connections with production-ready features
-  io.on('connection', (socket) => {
+  io.on('connection', async (socket) => {
     const clientIP = socket.handshake.address;
     const connectTime = new Date().toISOString();
     
@@ -143,7 +198,6 @@ function initializeSocketIO(server, customLogger) {
     socketLogger.info(`User connected - Production logging`, {
       userId: socket.userId,
       socketId: socket.id,
-      workspaceId: socket.workspaceId,
       clientIP: clientIP,
       userAgent: socket.handshake.headers['user-agent'],
       connectTime: connectTime,
@@ -153,28 +207,44 @@ function initializeSocketIO(server, customLogger) {
     // Set socket timeout
     socket.timeout(SOCKET_TIMEOUT);
     
-    // Join user to secure rooms with validation
+    // Fetch user's workspaces and media accounts from DB, then join rooms
     try {
-      const workspaceRoom = `workspace_${socket.workspaceId}`;
+      const { workspaceIds, mediaAccountIds, workspaceAccountMap } = await getUserWorkspacesAndAccounts(socket.userId, socketLogger);
+
+      // Store on socket for permission checks in handlers
+      socket.workspaceIds = workspaceIds;
+      socket.mediaAccountIds = mediaAccountIds;
+      socket.workspaceAccountMap = workspaceAccountMap;
+
       const userRoom = `user_${socket.userId}`;
-      
-      socket.join(workspaceRoom);
       socket.join(userRoom);
-      
+
+      // Join a room for each workspace
+      for (const wsId of workspaceIds) {
+        socket.join(`workspace_${wsId}`);
+      }
+
+      // Join a room for each media account
+      for (const maId of mediaAccountIds) {
+        socket.join(`account_${maId}`);
+      }
+
       socketLogger.info(`Socket joined rooms`, {
         userId: socket.userId,
         socketId: socket.id,
-        workspaceRoom: workspaceRoom,
-        userRoom: userRoom
+        userRoom,
+        workspaceRooms: workspaceIds.length,
+        accountRooms: mediaAccountIds.length
       });
       
       // Send connection success with user info
       socket.emit('connectionEstablished', {
         socketId: socket.id,
         userId: socket.userId,
-        workspaceId: socket.workspaceId,
         serverTime: connectTime,
-        permissions: socket.permissions
+        permissions: socket.permissions,
+        workspaceIds,
+        mediaAccountIds
       });
       
     } catch (error) {
@@ -196,7 +266,6 @@ function initializeSocketIO(server, customLogger) {
         id: String(targetId),
         type,
         data,
-        workspaceId: String(socket.workspaceId),
         timestamp: new Date().toISOString()
       });
     };
@@ -250,26 +319,42 @@ function initializeSocketIO(server, customLogger) {
     socket.on('worker:request', async (payload = {}) => {
       try {
         if (!socket.permissions?.includes('process_status')) {
-          emitWorkerError(payload.id || socket.workspaceId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(payload.id || socket.userId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         const requestedId = payload.id;
         if (!requestedId) {
-          emitWorkerError(socket.workspaceId, 'Missing required field: id', 'MISSING_ID');
+          emitWorkerError(socket.userId, 'Missing required field: id', 'MISSING_ID');
           return;
         }
 
-        if (String(requestedId) === String(socket.workspaceId)) {
-          const accounts = manager.getProcessesByWorkspace(socket.workspaceId) || [];
-          emitWorkerEvent('workspace_updated', socket.workspaceId, {
+        // Check if requestedId is one of the user's workspaces
+        if (socket.workspaceIds.includes(String(requestedId))) {
+          const accounts = manager.getProcessesByWorkspace(requestedId) || [];
+          emitWorkerEvent('workspace_updated', requestedId, {
             accounts,
-            workspaceId: socket.workspaceId
+            workspaceId: requestedId
           });
           return;
         }
 
-        const processStatus = manager.getProcessByMediaAccount(socket.workspaceId, requestedId);
+        // Check if user has access to this media account
+        if (!socket.mediaAccountIds.includes(String(requestedId))) {
+          emitWorkerError(requestedId, 'Access denied', 'ACCESS_DENIED');
+          return;
+        }
+
+        // Find which workspace this account belongs to for the manager lookup
+        let accountWorkspaceId = null;
+        for (const [wsId, accountIds] of socket.workspaceAccountMap.entries()) {
+          if (accountIds.includes(String(requestedId))) {
+            accountWorkspaceId = wsId;
+            break;
+          }
+        }
+
+        const processStatus = manager.getProcessByMediaAccount(accountWorkspaceId, requestedId);
         if (!processStatus) {
           emitWorkerEvent('status', requestedId, { status: 'process shutdown' });
           return;
@@ -286,29 +371,37 @@ function initializeSocketIO(server, customLogger) {
           error: error.message,
           stack: error.stack
         });
-        emitWorkerError(payload.id || socket.workspaceId, 'Failed to process worker request', 'WORKER_REQUEST_ERROR');
+        emitWorkerError(payload.id || socket.userId, 'Failed to process worker request', 'WORKER_REQUEST_ERROR');
       }
     });
 
     socket.on('worker:requestAll', async (payload = {}) => {
       try {
         if (!socket.permissions?.includes('process_status')) {
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         const ids = Array.isArray(payload.ids) ? payload.ids : [];
         if (ids.length === 0) {
-          emitWorkerError(socket.workspaceId, 'Missing required field: ids[]', 'MISSING_IDS');
+          emitWorkerError(socket.userId, 'Missing required field: ids[]', 'MISSING_IDS');
           return;
         }
 
-        const processStatuses = manager.getProcessesByMediaAccounts(socket.workspaceId, ids);
+        // Filter to only IDs the user has access to
+        const allowedIds = ids.filter(id => socket.mediaAccountIds.includes(String(id)));
+
+        // Collect statuses across all user workspaces
+        const allStatuses = [];
+        for (const wsId of socket.workspaceIds) {
+          const statuses = manager.getProcessesByMediaAccounts(wsId, allowedIds);
+          if (statuses) allStatuses.push(...statuses);
+        }
         const statusById = new Map(
-          processStatuses.map((process) => [String(process.mediaAccountId), process])
+          allStatuses.map((process) => [String(process.mediaAccountId), process])
         );
 
-        ids.forEach((id) => {
+        allowedIds.forEach((id) => {
           const status = statusById.get(String(id));
 
           if (!status) {
@@ -328,7 +421,7 @@ function initializeSocketIO(server, customLogger) {
           error: error.message,
           stack: error.stack
         });
-        emitWorkerError(socket.workspaceId, 'Failed to process worker batch request', 'WORKER_REQUEST_ALL_ERROR');
+        emitWorkerError(socket.userId, 'Failed to process worker batch request', 'WORKER_REQUEST_ALL_ERROR');
       }
     });
 
@@ -341,39 +434,42 @@ function initializeSocketIO(server, customLogger) {
             socketId: socket.id,
             permissions: socket.permissions
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions for workspace data', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions for workspace data', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
-        const accounts = manager.getProcessesByWorkspace(socket.workspaceId);
-        
-        if (!accounts || accounts.length === 0) {
-          emitWorkerEvent('workspace_updated', socket.workspaceId, { accounts: [], message: 'No processes found' });
-          return;
+        // Collect processes across all user workspaces
+        for (const wsId of socket.workspaceIds) {
+          const accounts = manager.getProcessesByWorkspace(wsId);
+          
+          if (!accounts || accounts.length === 0) {
+            emitWorkerEvent('workspace_updated', wsId, { accounts: [], workspaceId: wsId, message: 'No processes found' });
+            continue;
+          }
+
+          const accountStatuses = accounts.map((account) => ({
+            id: account.mediaAccountId || account.id,
+            mediaAccountId: account.mediaAccountId || account.id,
+            status: account.status,
+            lastUpdate: account.lastUpdate || new Date().toISOString(),
+            processCount: account.processCount || 0
+          }));
+
+          emitWorkerEvent('workspace_updated', wsId, {
+            accounts: accountStatuses,
+            workspaceId: wsId
+          });
+
+          socketLogger.debug('Workspace data sent', {
+            userId: socket.userId,
+            workspaceId: wsId,
+            accountCount: accountStatuses.length
+          });
         }
-
-        const accountStatuses = accounts.map((account) => ({
-          id: account.mediaAccountId || account.id,
-          mediaAccountId: account.mediaAccountId || account.id,
-          status: account.status,
-          lastUpdate: account.lastUpdate || new Date().toISOString(),
-          processCount: account.processCount || 0
-        }));
-
-        emitWorkerEvent('workspace_updated', socket.workspaceId, {
-          accounts: accountStatuses,
-          workspaceId: socket.workspaceId
-        });
-
-        socketLogger.debug('Workspace data sent', {
-          userId: socket.userId,
-          workspaceId: socket.workspaceId,
-          accountCount: accountStatuses.length
-        });
 
       } catch (error) {
         socketLogger.error('Error handling workspaceData request:', error);
-        emitWorkerError(socket.workspaceId, 'Failed to retrieve workspace data', 'WORKSPACE_DATA_ERROR');
+        emitWorkerError(socket.userId, 'Failed to retrieve workspace data', 'WORKSPACE_DATA_ERROR');
       }
     });
 
@@ -385,39 +481,42 @@ function initializeSocketIO(server, customLogger) {
             socketId: socket.id,
             permissions: socket.permissions
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions for workspace data', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions for workspace data', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
-        const accounts = manager.getProcessesByWorkspace(socket.workspaceId);
-        
-        if (!accounts || accounts.length === 0) {
-          emitWorkerEvent('workspace_updated', socket.workspaceId, { accounts: [], message: 'No processes found' });
-          return;
+        // Collect processes across all user workspaces
+        for (const wsId of socket.workspaceIds) {
+          const accounts = manager.getProcessesByWorkspace(wsId);
+          
+          if (!accounts || accounts.length === 0) {
+            emitWorkerEvent('workspace_updated', wsId, { accounts: [], workspaceId: wsId, message: 'No processes found' });
+            continue;
+          }
+
+          const accountStatuses = accounts.map((account) => ({
+            id: account.mediaAccountId || account.id,
+            mediaAccountId: account.mediaAccountId || account.id,
+            status: account.status,
+            lastUpdate: account.lastUpdate || new Date().toISOString(),
+            processCount: account.processCount || 0
+          }));
+
+          emitWorkerEvent('workspace_updated', wsId, {
+            accounts: accountStatuses,
+            workspaceId: wsId
+          });
+
+          socketLogger.debug('Workspace data sent', {
+            userId: socket.userId,
+            workspaceId: wsId,
+            accountCount: accountStatuses.length
+          });
         }
-
-        const accountStatuses = accounts.map((account) => ({
-          id: account.mediaAccountId || account.id,
-          mediaAccountId: account.mediaAccountId || account.id,
-          status: account.status,
-          lastUpdate: account.lastUpdate || new Date().toISOString(),
-          processCount: account.processCount || 0
-        }));
-
-        emitWorkerEvent('workspace_updated', socket.workspaceId, {
-          accounts: accountStatuses,
-          workspaceId: socket.workspaceId
-        });
-
-        socketLogger.debug('Workspace data sent', {
-          userId: socket.userId,
-          workspaceId: socket.workspaceId,
-          accountCount: accountStatuses.length
-        });
 
       } catch (error) {
         socketLogger.error('Error handling workspaceData request:', error);
-        emitWorkerError(socket.workspaceId, 'Failed to retrieve workspace data', 'WORKSPACE_DATA_ERROR');
+        emitWorkerError(socket.userId, 'Failed to retrieve workspace data', 'WORKSPACE_DATA_ERROR');
       }
     });
 
@@ -435,7 +534,7 @@ function initializeSocketIO(server, customLogger) {
           socketId: socket.id,
           requestCount: testingRequestCount
         });
-        emitWorkerError(socket.workspaceId, 'Rate limit exceeded for testing requests', 'RATE_LIMIT_EXCEEDED');
+        emitWorkerError(socket.userId, 'Rate limit exceeded for testing requests', 'RATE_LIMIT_EXCEEDED');
         return;
       }
       
@@ -444,7 +543,7 @@ function initializeSocketIO(server, customLogger) {
         testingRequestCount = Math.max(0, testingRequestCount - 1);
       }, testingWindowMs);
 
-      emitWorkerEvent('testing', socket.workspaceId, {
+      emitWorkerEvent('testing', socket.userId, {
         message: 'Production test successful',
         socketId: socket.id,
         data: data
@@ -470,7 +569,7 @@ function initializeSocketIO(server, customLogger) {
         
         // Validate required fields (mediaAccountId now required from client)
         if (!uuid || !workspaceId || !userId || !parameterType || !keyword || !mediaAccountId) {
-          emitWorkerEvent('search_linkedin_id_response', mediaAccountId || socket.workspaceId, {
+          emitWorkerEvent('search_linkedin_id_response', mediaAccountId || socket.userId, {
             uuid: uuid || 'unknown',
             status: 'error',
             message: 'Missing required fields (uuid, workspaceId, userId, parameterType, keyword, mediaAccountId)'
@@ -478,21 +577,10 @@ function initializeSocketIO(server, customLogger) {
           return;
         }
 
-        // Validate user has access to this workspace
-        socketLogger.info('Workspace validation debug', {
-          socketWorkspaceId: socket.workspaceId,
-          socketWorkspaceIdType: typeof socket.workspaceId,
-          requestedWorkspaceId: workspaceId,
-          requestedWorkspaceIdType: typeof workspaceId,
-          areEqual: socket.workspaceId === workspaceId,
-          userId: socket.userId,
-          uuid
-        });
-        
-        if (socket.workspaceId !== workspaceId) {
-          socketLogger.warn('LinkedIn search access denied - workspace mismatch', {
+        // Validate user has access to this workspace and media account
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          socketLogger.warn('LinkedIn search access denied - workspace not in user workspaces', {
             userId: socket.userId,
-            socketWorkspaceId: socket.workspaceId,
             requestedWorkspaceId: workspaceId,
             uuid
           });
@@ -553,7 +641,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error handling LinkedIn search request:', error);
-        emitWorkerEvent('search_linkedin_id_response', input?.mediaAccountId || input?.mediaAccount || socket.workspaceId, {
+        emitWorkerEvent('search_linkedin_id_response', input?.mediaAccountId || input?.mediaAccount || socket.userId, {
           uuid: input.uuid || 'unknown',
           status: 'error',
           message: 'Internal server error'
@@ -574,7 +662,7 @@ function initializeSocketIO(server, customLogger) {
         
         // Validate required fields (mediaAccountId now required from client)
         if (!uuid || !workspaceId || !userId || !searchParams || !mediaAccountId) {
-          emitWorkerEvent('sn_people_search_response', mediaAccountId || socket.workspaceId, {
+          emitWorkerEvent('sn_people_search_response', mediaAccountId || socket.userId, {
             uuid: uuid || 'unknown',
             status: 'error',
             message: 'Missing required fields (uuid, workspaceId, userId, searchParams, mediaAccountId)'
@@ -583,10 +671,9 @@ function initializeSocketIO(server, customLogger) {
         }
 
         // Validate user has access to this workspace
-        if (socket.workspaceId !== workspaceId) {
-          socketLogger.warn('LinkedIn people search access denied - workspace mismatch', {
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          socketLogger.warn('LinkedIn people search access denied - workspace not in user workspaces', {
             userId: socket.userId,
-            socketWorkspaceId: socket.workspaceId,
             requestedWorkspaceId: workspaceId,
             uuid
           });
@@ -647,7 +734,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error handling LinkedIn people search request:', error);
-        emitWorkerEvent('sn_people_search_response', input?.mediaAccountId || input?.mediaAccount || socket.workspaceId, {
+        emitWorkerEvent('sn_people_search_response', input?.mediaAccountId || input?.mediaAccount || socket.userId, {
           uuid: input.uuid || 'unknown',
           status: 'error',
           message: 'Internal server error'
@@ -668,7 +755,7 @@ function initializeSocketIO(server, customLogger) {
         
         // Validate required fields (mediaAccountId now required from client)
         if (!uuid || !workspaceId || !userId || !mediaAccountId) {
-          emitWorkerEvent('invite_test_response', mediaAccountId || socket.workspaceId, {
+          emitWorkerEvent('invite_test_response', mediaAccountId || socket.userId, {
             uuid: uuid || 'unknown',
             status: 'error',
             message: 'Missing required fields (uuid, workspaceId, userId, mediaAccountId)'
@@ -677,20 +764,9 @@ function initializeSocketIO(server, customLogger) {
         }
 
         // Validate user has access to this workspace
-        socketLogger.info('Workspace validation debug - test_invite', {
-          socketWorkspaceId: socket.workspaceId,
-          socketWorkspaceIdType: typeof socket.workspaceId,
-          requestedWorkspaceId: workspaceId,
-          requestedWorkspaceIdType: typeof workspaceId,
-          areEqual: socket.workspaceId === workspaceId,
-          userId: socket.userId,
-          uuid
-        });
-        
-        if (socket.workspaceId !== workspaceId) {
-          socketLogger.warn('Test invite access denied - workspace mismatch', {
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          socketLogger.warn('Test invite access denied - workspace not in user workspaces', {
             userId: socket.userId,
-            socketWorkspaceId: socket.workspaceId,
             requestedWorkspaceId: workspaceId,
             uuid
           });
@@ -746,7 +822,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error handling test invite request:', error);
-        emitWorkerEvent('invite_test_response', input?.mediaAccountId || input?.mediaAccount || socket.workspaceId, {
+        emitWorkerEvent('invite_test_response', input?.mediaAccountId || input?.mediaAccount || socket.userId, {
           uuid: input.uuid || 'unknown',
           status: 'error',
           message: 'Internal server error'
@@ -766,7 +842,7 @@ function initializeSocketIO(server, customLogger) {
         const { uuid, workspaceId, userId, mediaAccountId } = payload;
 
         if (!uuid || !workspaceId || !userId || !mediaAccountId) {
-          emitWorkerEvent('connection_request_response', mediaAccountId || socket.workspaceId, {
+          emitWorkerEvent('connection_request_response', mediaAccountId || socket.userId, {
             uuid: uuid || 'unknown',
             status: 'error',
             message: 'Missing required fields (uuid, workspaceId, userId, mediaAccountId)'
@@ -774,10 +850,9 @@ function initializeSocketIO(server, customLogger) {
           return;
         }
 
-        if (socket.workspaceId !== workspaceId) {
-          socketLogger.warn('Connection request access denied - workspace mismatch', {
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          socketLogger.warn('Connection request access denied - workspace not in user workspaces', {
             userId: socket.userId,
-            socketWorkspaceId: socket.workspaceId,
             requestedWorkspaceId: workspaceId,
             uuid
           });
@@ -828,7 +903,7 @@ function initializeSocketIO(server, customLogger) {
         }
       } catch (error) {
         socketLogger.error('Error handling connection request:', error);
-        emitWorkerEvent('connection_request_response', input?.mediaAccountId || input?.mediaAccount || socket.workspaceId, {
+        emitWorkerEvent('connection_request_response', input?.mediaAccountId || input?.mediaAccount || socket.userId, {
           uuid: input.uuid || 'unknown',
           status: 'error',
           message: 'Internal server error'
@@ -852,7 +927,7 @@ function initializeSocketIO(server, customLogger) {
       };
 
       if (!actionType) {
-        emitWorkerError(actionPayload.mediaAccountId || socket.workspaceId, 'Missing required field: type', 'MISSING_ACTION_TYPE');
+        emitWorkerError(actionPayload.mediaAccountId || socket.userId, 'Missing required field: type', 'MISSING_ACTION_TYPE');
         return;
       }
 
@@ -871,7 +946,7 @@ function initializeSocketIO(server, customLogger) {
           break;
         default:
           emitWorkerError(
-            actionPayload.mediaAccountId || socket.workspaceId,
+            actionPayload.mediaAccountId || socket.userId,
             `Unsupported action type: ${actionType}`,
             'UNSUPPORTED_ACTION_TYPE'
           );
@@ -888,15 +963,20 @@ function initializeSocketIO(server, customLogger) {
         if (!socket.permissions?.includes('worker_control')) {
           socketLogger.warn('Unauthorized start_worker attempt', {
             userId: socket.userId,
-            socketId: socket.id,
-            workspaceId: socket.workspaceId
+            socketId: socket.id
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         if (!mediaAccountId) {
-          emitWorkerError(socket.workspaceId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        // Check if user has access to this media account
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Account does not belong to your workspaces', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -910,17 +990,6 @@ function initializeSocketIO(server, customLogger) {
         }
 
         const account = Array.isArray(accountResult.data) ? accountResult.data[0] : accountResult.data;
-
-        // Check if account belongs to user's workspace
-        if (account.workspaceId !== socket.workspaceId) {
-          socketLogger.warn('Unauthorized worker start attempt - wrong workspace', {
-            userId: socket.userId,
-            accountWorkspace: account.workspaceId,
-            userWorkspace: socket.workspaceId
-          });
-          emitWorkerError(mediaAccountId, 'Account does not belong to your workspace', 'WORKSPACE_MISMATCH');
-          return;
-        }
 
         // Check if worker already exists
         const existingWorker = manager.getProcessStatus(account.providerId);
@@ -949,7 +1018,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error starting worker:', error);
-        emitWorkerError(socket.workspaceId, `Failed to start worker: ${error.message}`, 'WORKER_START_ERROR');
+        emitWorkerError(socket.userId, `Failed to start worker: ${error.message}`, 'WORKER_START_ERROR');
       }
     });
 
@@ -963,12 +1032,18 @@ function initializeSocketIO(server, customLogger) {
             userId: socket.userId,
             socketId: socket.id
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         if (!mediaAccountId) {
-          emitWorkerError(socket.workspaceId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        // Check if user has access to this media account
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspaces', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -976,16 +1051,6 @@ function initializeSocketIO(server, customLogger) {
 
         if (!workerProcess) {
           emitWorkerError(mediaAccountId, 'Worker not found', 'WORKER_NOT_FOUND');
-          return;
-        }
-
-        if (workerProcess.workspaceId !== socket.workspaceId) {
-          socketLogger.warn('Unauthorized worker stop attempt - wrong workspace', {
-            userId: socket.userId,
-            workerWorkspace: workerProcess.workspaceId,
-            userWorkspace: socket.workspaceId
-          });
-          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspace', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1005,7 +1070,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error stopping worker:', error);
-        emitWorkerError(socket.workspaceId, `Failed to stop worker: ${error.message}`, 'WORKER_STOP_ERROR');
+        emitWorkerError(socket.userId, `Failed to stop worker: ${error.message}`, 'WORKER_STOP_ERROR');
       }
     });
 
@@ -1021,12 +1086,18 @@ function initializeSocketIO(server, customLogger) {
             userId: socket.userId,
             socketId: socket.id
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         if (!mediaAccountId) {
-          emitWorkerError(socket.workspaceId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        // Check if user has access to this media account
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspaces', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1034,16 +1105,6 @@ function initializeSocketIO(server, customLogger) {
 
         if (!workerProcess) {
           emitWorkerError(mediaAccountId, 'Worker not found', 'WORKER_NOT_FOUND');
-          return;
-        }
-
-        if (workerProcess.workspaceId !== socket.workspaceId) {
-          socketLogger.warn('Unauthorized worker pause attempt - wrong workspace', {
-            userId: socket.userId,
-            workerWorkspace: workerProcess.workspaceId,
-            userWorkspace: socket.workspaceId
-          });
-          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspace', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1066,7 +1127,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error pausing worker:', error);
-        emitWorkerError(socket.workspaceId, `Failed to pause worker: ${error.message}`, 'WORKER_PAUSE_ERROR');
+        emitWorkerError(socket.userId, `Failed to pause worker: ${error.message}`, 'WORKER_PAUSE_ERROR');
       }
     });
 
@@ -1080,12 +1141,18 @@ function initializeSocketIO(server, customLogger) {
             userId: socket.userId,
             socketId: socket.id
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         if (!mediaAccountId) {
-          emitWorkerError(socket.workspaceId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        // Check if user has access to this media account
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspaces', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1093,16 +1160,6 @@ function initializeSocketIO(server, customLogger) {
 
         if (!workerProcess) {
           emitWorkerError(mediaAccountId, 'Worker not found', 'WORKER_NOT_FOUND');
-          return;
-        }
-
-        if (workerProcess.workspaceId !== socket.workspaceId) {
-          socketLogger.warn('Unauthorized worker resume attempt - wrong workspace', {
-            userId: socket.userId,
-            workerWorkspace: workerProcess.workspaceId,
-            userWorkspace: socket.workspaceId
-          });
-          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspace', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1121,7 +1178,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error resuming worker:', error);
-        emitWorkerError(socket.workspaceId, `Failed to resume worker: ${error.message}`, 'WORKER_RESUME_ERROR');
+        emitWorkerError(socket.userId, `Failed to resume worker: ${error.message}`, 'WORKER_RESUME_ERROR');
       }
     });
 
@@ -1135,12 +1192,18 @@ function initializeSocketIO(server, customLogger) {
             userId: socket.userId,
             socketId: socket.id
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         if (!mediaAccountId) {
-          emitWorkerError(socket.workspaceId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        // Check if user has access to this media account
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspaces', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1148,16 +1211,6 @@ function initializeSocketIO(server, customLogger) {
 
         if (!workerProcess) {
           emitWorkerError(mediaAccountId, 'Worker not found', 'WORKER_NOT_FOUND');
-          return;
-        }
-
-        if (workerProcess.workspaceId !== socket.workspaceId) {
-          socketLogger.warn('Unauthorized worker interrupt attempt - wrong workspace', {
-            userId: socket.userId,
-            workerWorkspace: workerProcess.workspaceId,
-            userWorkspace: socket.workspaceId
-          });
-          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspace', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1180,7 +1233,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error interrupting worker sleep:', error);
-        emitWorkerError(socket.workspaceId, `Failed to interrupt worker sleep: ${error.message}`, 'WORKER_INTERRUPT_ERROR');
+        emitWorkerError(socket.userId, `Failed to interrupt worker sleep: ${error.message}`, 'WORKER_INTERRUPT_ERROR');
       }
     });
 
@@ -1194,12 +1247,18 @@ function initializeSocketIO(server, customLogger) {
             userId: socket.userId,
             socketId: socket.id
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         if (!mediaAccountId) {
-          emitWorkerError(socket.workspaceId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        // Check if user has access to this media account
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Account does not belong to your workspaces', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1208,15 +1267,6 @@ function initializeSocketIO(server, customLogger) {
         for (const [id, process] of manager.processes.entries()) {
           if (String(process.mediaAccountID) === String(mediaAccountId)) {
             providerId = id;
-            if (process.workspaceId !== socket.workspaceId) {
-              socketLogger.warn('Unauthorized notifications access - wrong workspace', {
-                userId: socket.userId,
-                workerWorkspace: process.workspaceId,
-                userWorkspace: socket.workspaceId
-              });
-              emitWorkerError(mediaAccountId, 'Worker does not belong to your workspace', 'WORKSPACE_MISMATCH');
-              return;
-            }
             break;
           }
         }
@@ -1242,7 +1292,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error getting notifications:', error);
-        emitWorkerError(socket.workspaceId, `Failed to get notifications: ${error.message}`, 'NOTIFICATIONS_ERROR');
+        emitWorkerError(socket.userId, `Failed to get notifications: ${error.message}`, 'NOTIFICATIONS_ERROR');
       }
     });
 
@@ -1257,33 +1307,18 @@ function initializeSocketIO(server, customLogger) {
             userId: socket.userId,
             socketId: socket.id
           });
-          emitWorkerError(socket.workspaceId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
+          emitWorkerError(socket.userId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
           return;
         }
 
         if (!mediaAccountId) {
-          emitWorkerError(socket.workspaceId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
           return;
         }
 
-        // Verify account belongs to user's workspace
-        const { readRecord } = require('../utilities/database/postgres/queries/CorePgCRUD');
-        const accountResult = await readRecord('MediaAccount', { id: mediaAccountId }, socketLogger);
-        
-        if (!accountResult || !accountResult.data || accountResult.data.length === 0) {
-          emitWorkerError(mediaAccountId, 'Media account not found', 'ACCOUNT_NOT_FOUND');
-          return;
-        }
-
-        const account = Array.isArray(accountResult.data) ? accountResult.data[0] : accountResult.data;
-
-        if (account.workspaceId !== socket.workspaceId) {
-          socketLogger.warn('Unauthorized incidents access - wrong workspace', {
-            userId: socket.userId,
-            accountWorkspace: account.workspaceId,
-            userWorkspace: socket.workspaceId
-          });
-          emitWorkerError(mediaAccountId, 'Account does not belong to your workspace', 'WORKSPACE_MISMATCH');
+        // Check if user has access to this media account
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Account does not belong to your workspaces', 'WORKSPACE_MISMATCH');
           return;
         }
 
@@ -1309,7 +1344,7 @@ function initializeSocketIO(server, customLogger) {
 
       } catch (error) {
         socketLogger.error('Error getting incidents:', error);
-        emitWorkerError(socket.workspaceId, `Failed to get incidents: ${error.message}`, 'INCIDENTS_ERROR');
+        emitWorkerError(socket.userId, `Failed to get incidents: ${error.message}`, 'INCIDENTS_ERROR');
       }
     });
 
