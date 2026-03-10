@@ -420,6 +420,21 @@ function setupMessageHandlers(processor) {
                     });
                     break;
 
+                case "getSchedule":
+                    parentPort.postMessage({
+                        type: "scheduleData",
+                        mediaAccountId: processor.mediaAccountId,
+                        schedule: (processor.scheduledTasks || []).map(batch =>
+                            Array.isArray(batch) ? batch.map(t => ({ type: t.type, calls: t.calls || 1 })) : []
+                        ),
+                        currentTask: processor.currentTask ? {
+                            type: processor.currentTask.type,
+                        } : null,
+                        tranchesRemaining: (processor.scheduledTasks || []).length,
+                        impromptuTasks: (processor.impromptuTasks || []).length,
+                    });
+                    break;
+
                 case "taskRejected":
                     processor.logger.info('Task rejected by WorkerManager', {
                         taskId: message.taskId,

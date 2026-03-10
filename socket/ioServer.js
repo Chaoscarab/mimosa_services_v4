@@ -1243,6 +1243,169 @@ function initializeSocketIO(server, customLogger) {
       }
     });
 
+    // Get worker schedule for the day
+    socket.on('get_schedule', async (data = {}) => {
+      try {
+        const mediaAccountId = resolveMediaAccountId(data);
+
+        if (!socket.permissions?.includes('process_status')) {
+          emitWorkerError(socket.userId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
+          return;
+        }
+
+        if (!mediaAccountId) {
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Account does not belong to your workspaces', 'WORKSPACE_MISMATCH');
+          return;
+        }
+
+        const { workerProcess } = findWorkerProcessByMediaAccount(mediaAccountId);
+
+        if (!workerProcess) {
+          // Worker not running — return empty schedule
+          emitWorkerEvent('schedule_response', mediaAccountId, {
+            schedule: [],
+            status: 'not_running',
+            message: 'Worker is not running'
+          });
+          return;
+        }
+
+        // Ask the worker for its current schedule via a one-shot message/response
+        const schedulePromise = new Promise((resolve) => {
+          const timeout = setTimeout(() => resolve({ schedule: [], status: 'timeout' }), 5000);
+
+          const onMessage = (msg) => {
+            if (msg.type === 'scheduleData' && String(msg.mediaAccountId) === String(mediaAccountId)) {
+              clearTimeout(timeout);
+              workerProcess.worker.removeListener('message', onMessage);
+              resolve(msg);
+            }
+          };
+          workerProcess.worker.on('message', onMessage);
+        });
+
+        workerProcess.worker.postMessage({ type: 'getSchedule' });
+
+        const result = await schedulePromise;
+
+        emitWorkerEvent('schedule_response', mediaAccountId, {
+          schedule: result.schedule || [],
+          workerStatus: workerProcess.state?.status,
+          currentTask: result.currentTask || null,
+          tranchesRemaining: result.tranchesRemaining || 0,
+          impromptuTasks: result.impromptuTasks || 0,
+        });
+
+        socketLogger.info('Schedule retrieved via socket', {
+          userId: socket.userId,
+          mediaAccountId,
+          tranchesRemaining: result.tranchesRemaining || 0
+        });
+      } catch (error) {
+        socketLogger.error('Error getting schedule:', error);
+        emitWorkerError(socket.userId, `Failed to get schedule: ${error.message}`, 'SCHEDULE_ERROR');
+      }
+    });
+
+    // Get account activity data (scheduled posts, campaigns) from DB
+    socket.on('get_account_activity', async (data = {}) => {
+      try {
+        const mediaAccountId = resolveMediaAccountId(data);
+
+        if (!socket.permissions?.includes('process_status')) {
+          emitWorkerError(socket.userId, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
+          return;
+        }
+
+        if (!mediaAccountId) {
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Account does not belong to your workspaces', 'WORKSPACE_MISMATCH');
+          return;
+        }
+
+        // Fetch scheduled posts (not yet posted)
+        const scheduledPostsQuery = {
+          text: `SELECT id, text, "postDate", "externalLink", "asOrganization", provider, "createdAt"
+                 FROM "scheduled_posts"
+                 WHERE "mediaAccountId" = $1 AND posted IS NULL
+                 ORDER BY "postDate" ASC`,
+          values: [mediaAccountId]
+        };
+
+        // Fetch completed posts
+        const completedPostsQuery = {
+          text: `SELECT id, text, "postDate", posted, "externalLink", "asOrganization", provider, "createdAt"
+                 FROM "scheduled_posts"
+                 WHERE "mediaAccountId" = $1 AND posted IS NOT NULL
+                 ORDER BY posted DESC
+                 LIMIT 20`,
+          values: [mediaAccountId]
+        };
+
+        // Fetch active message campaigns (SN)
+        const activeCampaignsQuery = {
+          text: `SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted",
+                        sns.name as "searchName", sns."formState",
+                        cm.name as "messageName", cm."wordCount"
+                 FROM "snpeoplesearch_connectionmessage" snr
+                 JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
+                 JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
+                 WHERE snr."mediaAccountId" = $1 AND snr."isActive" = TRUE AND snr."isCompleted" = FALSE
+                 ORDER BY snr."scheduledDate" ASC`,
+          values: [mediaAccountId]
+        };
+
+        // Fetch completed message campaigns (SN)
+        const completedCampaignsQuery = {
+          text: `SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted", snr."updatedAt",
+                        sns.name as "searchName", sns."formState",
+                        cm.name as "messageName", cm."wordCount"
+                 FROM "snpeoplesearch_connectionmessage" snr
+                 JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
+                 JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
+                 WHERE snr."mediaAccountId" = $1 AND snr."isCompleted" = TRUE
+                 ORDER BY snr."updatedAt" DESC
+                 LIMIT 20`,
+          values: [mediaAccountId]
+        };
+
+        const [scheduledPosts, completedPosts, activeCampaigns, completedCampaigns] = await Promise.all([
+          rawQuery(scheduledPostsQuery, socketLogger),
+          rawQuery(completedPostsQuery, socketLogger),
+          rawQuery(activeCampaignsQuery, socketLogger),
+          rawQuery(completedCampaignsQuery, socketLogger),
+        ]);
+
+        emitWorkerEvent('account_activity_response', mediaAccountId, {
+          scheduledPosts: scheduledPosts?.data || [],
+          completedPosts: completedPosts?.data || [],
+          activeCampaigns: activeCampaigns?.data || [],
+          completedCampaigns: completedCampaigns?.data || [],
+        });
+
+        socketLogger.info('Account activity retrieved via socket', {
+          userId: socket.userId,
+          mediaAccountId,
+          scheduledPosts: scheduledPosts?.data?.length || 0,
+          completedPosts: completedPosts?.data?.length || 0,
+          activeCampaigns: activeCampaigns?.data?.length || 0,
+          completedCampaigns: completedCampaigns?.data?.length || 0,
+        });
+      } catch (error) {
+        socketLogger.error('Error getting account activity:', error);
+        emitWorkerError(socket.userId, `Failed to get account activity: ${error.message}`, 'ACCOUNT_ACTIVITY_ERROR');
+      }
+    });
+
     // Get notifications for a worker
     socket.on('get_notifications', async (data = {}) => {
       try {
