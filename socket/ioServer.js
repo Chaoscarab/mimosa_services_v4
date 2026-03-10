@@ -216,6 +216,12 @@ function initializeSocketIO(server, customLogger) {
       socket.mediaAccountIds = mediaAccountIds;
       socket.workspaceAccountMap = workspaceAccountMap;
 
+      // Grant permissions based on workspace membership
+      // If the user belongs to any workspace, they can view status and control workers
+      if (workspaceIds.length > 0) {
+        socket.permissions = ['process_status', 'worker_control'];
+      }
+
       const userRoom = `user_${socket.userId}`;
       socket.join(userRoom);
 
