@@ -128,6 +128,7 @@ async function handlePostOperation(req, res, isUpdate = false) {
                 mediaAccountId: sanitizeInput(req.body.mediaAccountId),
                 provider: req.body.provider || 'LINKEDIN',
                 postDate: req.body.postDate ? new Date(req.body.postDate).toISOString() : null,
+                timezone: req.body.timezone || null,
                 externalLink: req.body.externalLink || null,
                 asOrganization: req.body.asOrganization || null
             };
@@ -274,7 +275,7 @@ async function handlePostOperation(req, res, isUpdate = false) {
                 postDate: formJson.postDate, 
                 textLength: formJson.text?.length 
             });
-            const {mediaAccountId, provider, text, postDate, externalLink, asOrganization} = formJson;
+            const {mediaAccountId, provider, text, postDate, externalLink, asOrganization, timezone} = formJson;
             
             // Validate input
             console.log('🔍 Validating form data:', JSON.stringify(formJson, null, 2));
@@ -296,6 +297,7 @@ async function handlePostOperation(req, res, isUpdate = false) {
             if (text) postValues.text = sanitizeInput(text);
             if (externalLink) postValues.externalLink = sanitizeInput(externalLink);
             if (asOrganization) postValues.asOrganization = sanitizeInput(asOrganization);
+            if (timezone) postValues.timezone = sanitizeInput(timezone);
             
             console.log('🔧 Sanitized postValues:', postValues);
             

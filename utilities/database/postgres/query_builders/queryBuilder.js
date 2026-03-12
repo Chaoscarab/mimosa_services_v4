@@ -1,6 +1,6 @@
 const getPosts = (id) => {
     const query = {
-                    text: `SELECT id, text, "asOrganization", "externalLink", "postDate" FROM "scheduled_posts" WHERE "mediaAccountId" = $1 AND DATE("postDate") <= CURRENT_DATE AND "posted" IS NULL LIMIT 1;`,
+                    text: `SELECT id, text, "asOrganization", "externalLink", "postDate", timezone FROM "scheduled_posts" WHERE "mediaAccountId" = $1 AND DATE("postDate" AT TIME ZONE COALESCE(timezone, 'UTC')) <= DATE(NOW() AT TIME ZONE COALESCE(timezone, 'UTC')) AND "posted" IS NULL LIMIT 1;`,
                     values: [id]
                 };
     return query;

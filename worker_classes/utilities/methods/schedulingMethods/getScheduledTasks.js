@@ -62,7 +62,7 @@ async function getScheduledTasks() {
 
        let query = getPosts(this.mediaAccountId);
        if(this.date){
-        query.text = query.text.replace("CURRENT_DATE", `'${this.date.toISOString().split('T')[0]}'`)
+        query.text = query.text.replace("NOW()", `'${this.date.toISOString()}'::timestamptz`)
        }
        let scheduledPosts = await rawQuery(query, this.logger);
        this.logger.info(`Found ${scheduledPosts.rowCount} scheduled posts for today`);
