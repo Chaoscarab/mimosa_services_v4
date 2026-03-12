@@ -1,7 +1,21 @@
  const config = require('@config');
+
+ function formatDuration(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const parts = [];
+    if (hours > 0) parts.push(`${hours}h`);
+    if (minutes > 0) parts.push(`${minutes}m`);
+    parts.push(`${seconds}s`);
+    return parts.join(' ');
+}
+
  class TimeoutClass {
-    constructor(logger) {
+    constructor(logger, notifyFn) {
         this.logger = logger;
+        this.notifyFn = notifyFn || null;
         this.promise = null;
         this.resolveProcessor = null;
         this.rejectProcessor = null;
@@ -41,6 +55,9 @@
                     expectedCompletionTime: expectedCompletionTime,
                     note: `Promise will resolve at approximately ${expectedCompletionTime}`
                 });
+                if (this.notifyFn) {
+                    this.notifyFn(`Waiting ${formatDuration(delay)}`);
+                }
                 this.timeoutId = setTimeout(() => {
                     if (!this.isResolved) {
                         const actualDuration = Date.now() - startTime;

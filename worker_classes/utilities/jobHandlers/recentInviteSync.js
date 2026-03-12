@@ -160,6 +160,7 @@ async function recentInviteSync () {
                 return { success: false, message: 'Interrupted' };
             }
 
+            this.sendNotification('Syncing sent invitations');
             const getSentInvitesResult =  await getSentInvites(this.id, sentCursorRow.length > 0 ? sentCursorRow[0].cursor : null, this.logger);
             // Validate API response exists before accessing properties
             if (!getSentInvitesResult || !getSentInvitesResult.response) {
@@ -427,6 +428,7 @@ async function recentInviteSync () {
                 return { success: false, message: 'Interrupted' };
             }
 
+            this.sendNotification('Syncing received invitations');
             const getReceivedInvitesResult = await getRecievedInvites(this.id, receivedCursorRow.length > 0 ? receivedCursorRow[0].cursor : null, this.logger);
             // Validate API response exists before accessing properties
             if (!getReceivedInvitesResult || !getReceivedInvitesResult.response) {

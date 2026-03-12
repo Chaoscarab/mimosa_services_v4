@@ -110,6 +110,7 @@ async function inviteSync () {
                 return { success: false, message: 'Interrupted' };
             }
 
+            this.sendNotification('Syncing sent invitations');
             const getSentInvitesResult =  await getSentInvites(this.id, sentCursorRow.length > 0 ? sentCursorRow[0].cursor : null, this.logger);
             this.logger.info('Fetched sent invites from API', {
                 mediaAccountId: this.mediaAccountId,
@@ -274,6 +275,7 @@ async function inviteSync () {
                 return { success: false, message: 'Interrupted' };
             }
 
+            this.sendNotification('Syncing received invitations');
             const getReceivedInvitesResult = await getRecievedInvites(this.id, receivedCursorRow.length > 0 ? receivedCursorRow[0].cursor : null, this.logger);
             this.logger.info('Fetched received invites from API', {
                 mediaAccountId: this.mediaAccountId,

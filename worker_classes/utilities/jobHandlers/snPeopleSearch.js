@@ -59,6 +59,7 @@ async function snPeopleSearch(data) {
         
         // Use this.id (providerId) for Unipile API, not mediaAccountId (database CUID)
         // The performLinkedinSearch expects: (account_id, logger, form, cursor)
+        this.sendNotification(`Searching for accounts using "${searchParams.name || 'search'}"`);
         const searchResult = await performLinkedinSearch(
             this.id,           // account_id (providerId for Unipile)
             this.logger,       // logger

@@ -65,6 +65,11 @@ async function executeTask(task, processor) {
         if (!executor) {
             throw new Error(`Unknown task type: ${task.type}`);
         }
+
+        // Notify UI that task is starting
+        if (typeof processor.sendNotification === 'function') {
+            processor.sendNotification(`Starting task: ${task.type}`);
+        }
         
         await executor.execute(task, processor);
         

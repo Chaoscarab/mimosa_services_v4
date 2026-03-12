@@ -33,6 +33,7 @@ async function getLinkedinSearchId (data) {
         });
         
         // Use this.id (providerId) for Unipile API, not mediaAccountId (database CUID)
+        this.sendNotification(`Looking up ${normalizedParameterType.toLowerCase()} parameters for "${keyword}"`);
         const searchParams = await retrieveLinkedInSearchParameters(keyword, normalizedParameterType, this.id, { limit });
 
         this.logger.info('LinkedIn API response received', {

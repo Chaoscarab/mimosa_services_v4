@@ -152,6 +152,7 @@ async function sendLISNInvites () {
                 if(!cursor && mappedForm.cursor){
                      cursor = mappedForm.cursor;
                 }
+                this.sendNotification(`Searching for profiles using "${savedForm.name || 'campaign search'}"`);
                 let searchResults = await performLinkedinSearch(this.id, this.logger, mappedForm, cursor);
                
                 if(!searchResults){
@@ -330,6 +331,7 @@ async function sendLISNInvites () {
                         hasFirstNamePlaceholder: message.messageText.includes('first_name')
                     });
 
+                    this.sendNotification(`Sending invite to ${profile.first_name ? profile.first_name + (profile.name ? ' (' + profile.name + ')' : '') : profile.name || 'unknown profile'}`);
                     let inviteResult = await sendInvitation({
                         provider_id: profile.id,
                         account_id: this.id,

@@ -87,7 +87,7 @@ class ClientWorker extends EventEmitter {
                 });
             }
             
-            this.timeoutHandler = new TimeoutClass(this.logger);
+            this.timeoutHandler = new TimeoutClass(this.logger, (msg) => this.sendNotification(msg));
 
             // Now handle test object after logger is initialized
             if(testObj){
@@ -133,7 +133,7 @@ class ClientWorker extends EventEmitter {
             this.logger.debug('getApiMethod function:', this.getApiMethod.toString().substring(0, 100));
             
             this.running = true;
-            
+
             this.logger.info(`Worker ${this.id} basic initialization complete`);
 
         }catch(e){
@@ -218,6 +218,11 @@ class ClientWorker extends EventEmitter {
         }
         
         this.logger.info(`Worker ${this.id} stopped`, { message: message || 'No message provided' });
+
+        // Notify UI immediately that the worker is shutting down
+        if(parentPort) {
+            parentPort.postMessage({type: 'stateChange', state: {status: 'shutting_down', message: message || 'Worker stopping'}});
+        }
         
         // Create stop incident asynchronously (don't block the stop)
         if (this.createIncident && this.mediaAccountId) {
@@ -367,6 +372,11 @@ async initializeEventDrivenSystem() {
     handleNewTask(task) {
         this.logger.info('New task received', { taskId: task.id, type: task.type });
         this.impromptuTasks.push(task);
+
+        // Notify UI that worker is actively processing
+        if(parentPort) {
+            parentPort.postMessage({type: 'stateChange', state: {status: 'running', message: `Processing task: ${task.type}`}});
+        }
         this.triggerTaskProcessing();
     }
 
@@ -381,6 +391,17 @@ async initializeEventDrivenSystem() {
             type: "taskCompleted",
             data: result
         });
+
+        // Notify UI - report idle if no more tasks pending, otherwise still running
+        const hasPendingTasks = (this.scheduledTasks.length > 0 && this.scheduledTasks[0]?.length > 0)
+            || this.impromptuTasks.length > 0
+            || this.timeBoundTasks.length > 0;
+        if(parentPort) {
+            parentPort.postMessage({type: 'stateChange', state: {
+                status: hasPendingTasks ? 'running' : 'idle',
+                message: hasPendingTasks ? 'Processing tasks' : 'Task completed - waiting for next task'
+            }});
+        }
     }
 
 
@@ -484,6 +505,11 @@ async processAvailableTasks() {
                     nextMidnight: midnight.toISOString(),
                     msUntilMidnight: msUntilMidnight
                 });
+
+                // Notify UI that worker is idle
+                if(parentPort) {
+                    parentPort.postMessage({type: 'stateChange', state: {status: 'idle', message: 'All tasks complete - idle until midnight'}});
+                }
                 
                 // Wait until midnight, then shutdown for daily reset
                 await new Promise(resolve => setTimeout(resolve, msUntilMidnight));
@@ -580,6 +606,11 @@ async processAvailableTasks() {
         this.logger.info(`Worker ${this.id} beginning graceful shutdown...`);
         this.isShuttingDown = true;
         this.running = false;
+
+        // Notify UI of shutdown in progress
+        if(parentPort) {
+            parentPort.postMessage({type: 'stateChange', state: {status: 'shutting_down', message: 'Graceful shutdown in progress'}});
+        }
         
         // Interrupt any active timeout handlers
         if (this.timeoutHandler) {
@@ -729,7 +760,7 @@ async processAvailableTasks() {
         try {
             // Use the timeout handler for interruptible waits
             if (!this.timeoutHandler) {
-                this.timeoutHandler = new (require('./utilities/methods/coreMethods/timeoutClass').TimeoutClass)(this.logger);
+                this.timeoutHandler = new (require('./utilities/methods/coreMethods/timeoutClass').TimeoutClass)(this.logger, (msg) => this.sendNotification(msg));
             }
             
             const promise = this.timeoutHandler.createProcessorPromise(waitingTime, waitingTime);

@@ -114,6 +114,7 @@ async function createLNPost () {
                 this.logger.info(`Rate limit delay completed, calling Unipile API`);
 
                 // Call the createPost API
+                this.sendNotification(`Creating LinkedIn post${posts.text ? ': "' + posts.text.substring(0, 50) + (posts.text.length > 50 ? '...' : '') + '"' : ''}`);
                 const result = await createPostAPI(postData, this.logger);
 
                 if(result.error){

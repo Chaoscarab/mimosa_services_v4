@@ -120,6 +120,7 @@ async function sendLNInvites () {
                 if(!cursor && mappedForm.cursor){
                      cursor = mappedForm.cursor;
                 }
+                this.sendNotification(`Searching for profiles using "${savedForm.name || 'campaign search'}"`);
                 let searchResults = await performLinkedinSearch(this.id, this.logger, mappedForm, cursor);
                
                 if(!searchResults){
@@ -298,6 +299,7 @@ async function sendLNInvites () {
                         break;
                     }
 
+                    this.sendNotification(`Sending invite to ${profile.name || 'unknown profile'}`);
                     let inviteResult = await sendInvitation({
                         provider_id: profile.id,
                         account_id: this.id,
