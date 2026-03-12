@@ -141,7 +141,11 @@ async function handlePostOperation(req, res, isUpdate = false) {
             }
 
             let manager = getManager();
-            await manager.emitToWorkspace(workspaceId, 'post_updated', { postId: req.body.id || null });
+            if (manager) {
+                const action = isUpdate ? 'update' : 'create';
+                manager.sendFormUpdate(workspaceId, req.body.mediaAccountId, action, 'post', req.body.id || null);
+                manager.emitWorkerEvent(workspaceId, req.body.mediaAccountId, 'post_updated', { action, postId: req.body.id || null });
+            }
             return;
         } catch (error) {
             logger.error(`JSON processing error: ${error.message}`);
@@ -466,6 +470,18 @@ async function handlePostOperation(req, res, isUpdate = false) {
                 files: filesData // Include file URLs for frontend to display
             });
 
+            // Notify worker of the post create/update
+            try {
+                const manager = getManager();
+                if (manager && workspaceId && postValues.mediaAccountId) {
+                    const action = isUpdate ? 'update' : 'create';
+                    manager.sendFormUpdate(workspaceId, postValues.mediaAccountId, action, 'post', postId);
+                    manager.emitWorkerEvent(workspaceId, postValues.mediaAccountId, 'post_updated', { action, postId });
+                }
+            } catch (notifyErr) {
+                logger.warn('Failed to notify worker after multipart post operation', { error: notifyErr.message });
+            }
+
         } catch (error) {
             console.log('❌ Operation error:', error);
             logger.error(`${operation} operation error:`, error);
@@ -671,6 +687,21 @@ router.post('/delete', async (req, res) => {
         await Promise.all(deletePromises);
 
         logger.info(`Successfully deleted post ${postId} and ${files?.data?.length || 0} associated files`);
+
+        // Notify worker of the deletion
+        try {
+            const manager = getManager();
+            if (manager && workspaceId) {
+                // Look up the mediaAccountId from the post before it was deleted — use request body if provided
+                const mediaAccountId = req.body.mediaAccountId;
+                if (mediaAccountId) {
+                    manager.sendFormUpdate(workspaceId, mediaAccountId, 'delete', 'post', postId);
+                    manager.emitWorkerEvent(workspaceId, mediaAccountId, 'post_updated', { action: 'delete', postId });
+                }
+            }
+        } catch (notifyErr) {
+            logger.warn('Failed to notify worker of post deletion', { error: notifyErr.message });
+        }
 
         res.status(200).json({ 
             success: true, 

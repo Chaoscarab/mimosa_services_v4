@@ -368,6 +368,90 @@ async function handleUserInterrupt(message, processor) {
 }
 
 /**
+ * Handle formUpdate messages — triggered when the user creates, updates, or deletes a post or campaign
+ */
+async function handleFormUpdate(message, processor) {
+    const { action, form, formId } = message;
+    processor.logger.info(`formUpdate received: ${action} ${form}`, { formId });
+
+    if (form === 'post') {
+        // Clear the current time-bound watch so it doesn't fire for stale data
+        processor.clearTimeBoundWatch();
+
+        if (action === 'delete' && formId) {
+            // No reliable post ID in timeBoundTasks, so just re-fetch
+        }
+
+        // Re-fetch all time-bound tasks from DB
+        try {
+            processor.timeBoundTasks = [];
+            const tasks = await processor.getScheduledTasks();
+            processor.scheduledTasks = Array.isArray(tasks) ? tasks : [];
+            processor.logger.info(`TimeBound tasks refreshed after post ${action}`, {
+                timeBoundCount: processor.timeBoundTasks.length,
+                scheduledBatches: processor.scheduledTasks.length,
+            });
+        } catch (err) {
+            processor.logger.error('Failed to refresh tasks after post update', { error: err.message });
+        }
+
+        // Restart the time-bound watcher with updated tasks
+        processor.startTimeBoundWatch();
+
+        // If the worker is waiting on a sleep, interrupt it so it re-evaluates its queue
+        if (processor.timeoutHandler && processor.timeoutHandler.resolveProcessor && !processor.timeoutHandler.isResolved) {
+            processor.timeoutHandler.interrupt();
+        }
+
+        parentPort.postMessage({
+            type: 'notification',
+            notification: `Post ${action}d — schedule refreshed`,
+            timestamp: new Date().toISOString(),
+        });
+    }
+
+    if (form === 'campaign') {
+        // Re-fetch scheduled tasks which includes campaigns
+        try {
+            processor.clearTimeBoundWatch();
+            const tasks = await processor.getScheduledTasks();
+            processor.scheduledTasks = Array.isArray(tasks) ? tasks : [];
+            processor.startTimeBoundWatch();
+            processor.logger.info(`Schedule refreshed after campaign ${action}`, {
+                timeBoundCount: processor.timeBoundTasks.length,
+                scheduledBatches: processor.scheduledTasks.length,
+            });
+        } catch (err) {
+            processor.logger.error('Failed to refresh tasks after campaign update', { error: err.message });
+        }
+
+        // If currently running a campaign-related task, interrupt
+        const campaignTaskTypes = [
+            'LINKEDIN_INVITE_CLASSIC',
+            'LINKEDIN_INVITE_SALES_NAVIGATOR',
+            'LINKEDIN_SALES_NAVIGATOR_MESSAGE',
+        ];
+        if (processor.currentTask && campaignTaskTypes.includes(processor.currentTask.type)) {
+            processor.logger.info(`Interrupting current campaign task after ${action}`, {
+                currentTaskType: processor.currentTask.type,
+            });
+            interruptCurrentTask(processor);
+        }
+
+        // If sleeping, wake up so it picks up the new schedule
+        if (processor.timeoutHandler && processor.timeoutHandler.resolveProcessor && !processor.timeoutHandler.isResolved) {
+            processor.timeoutHandler.interrupt();
+        }
+
+        parentPort.postMessage({
+            type: 'notification',
+            notification: `Campaign ${action}d — schedule refreshed`,
+            timestamp: new Date().toISOString(),
+        });
+    }
+}
+
+/**
  * Setup all message handlers for the worker
  * @param {Object} processor - The ClientWorker instance
  */
@@ -460,6 +544,10 @@ function setupMessageHandlers(processor) {
                         taskId: message.taskId,
                         reason: message.reason
                     });
+                    break;
+
+                case "formUpdate":
+                    await handleFormUpdate(message, processor);
                     break;
                     
                 default:

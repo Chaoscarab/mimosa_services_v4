@@ -947,6 +947,26 @@ class WorkerManager {
 
     }
 
+    sendFormUpdate(workspaceId, mediaAccountId, action, form, formId) {
+        const targetMediaAccountId = String(mediaAccountId);
+        const workerProcess = Array.from(this.processes.values()).find((p) =>
+            String(p.workspaceId) === String(workspaceId)
+            && String(p.mediaAccountID) === targetMediaAccountId
+        );
+        if (!workerProcess) {
+            this.logger.warn(`No worker process found for mediaAccountId: ${mediaAccountId}`);
+            return { status: 'not_found', message: `No worker for mediaAccountId ${mediaAccountId}` };
+        }
+        try {
+            workerProcess.worker.postMessage({ type: 'formUpdate', action, form, formId });
+            this.logger.info(`Sent formUpdate to worker ${workerProcess.id}`, { action, form, formId });
+            return { status: 'notified', message: `Worker ${workerProcess.id} notified of ${action} ${form}` };
+        } catch (error) {
+            this.logger.error(`Error sending formUpdate to worker ${workerProcess.id}:`, error);
+            return { status: 'error', message: error.message };
+        }
+    }
+
 // ...existing code...
 
 async addTask(uuid, taskType, workspaceId, data) {

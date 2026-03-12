@@ -1430,7 +1430,7 @@ function initializeSocketIO(server, customLogger) {
 
         // Fetch scheduled posts (not yet posted)
         const scheduledPostsQuery = {
-          text: `SELECT id, text, "postDate", "externalLink", "asOrganization", provider, "createdAt"
+          text: `SELECT id, text, "postDate", timezone, "externalLink", "asOrganization", provider, "createdAt"
                  FROM "scheduled_posts"
                  WHERE "mediaAccountId" = $1 AND posted IS NULL
                  ORDER BY "postDate" ASC`,
@@ -1474,11 +1474,25 @@ function initializeSocketIO(server, customLogger) {
           values: [mediaAccountId]
         };
 
-        const [scheduledPosts, completedPosts, activeCampaigns, completedCampaigns] = await Promise.all([
+        // Fetch inactive (paused) campaigns — not active and not completed
+        const inactiveCampaignsQuery = {
+          text: `SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted",
+                        sns.name as "searchName", sns."formState",
+                        cm.name as "messageName", cm."wordCount"
+                 FROM "snpeoplesearch_connectionmessage" snr
+                 JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
+                 JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
+                 WHERE snr."mediaAccountId" = $1 AND snr."isActive" = FALSE AND snr."isCompleted" = FALSE
+                 ORDER BY snr."scheduledDate" ASC`,
+          values: [mediaAccountId]
+        };
+
+        const [scheduledPosts, completedPosts, activeCampaigns, completedCampaigns, inactiveCampaigns] = await Promise.all([
           rawQuery(scheduledPostsQuery, socketLogger),
           rawQuery(completedPostsQuery, socketLogger),
           rawQuery(activeCampaignsQuery, socketLogger),
           rawQuery(completedCampaignsQuery, socketLogger),
+          rawQuery(inactiveCampaignsQuery, socketLogger),
         ]);
 
         emitWorkerEvent('account_activity_response', mediaAccountId, {
@@ -1486,6 +1500,7 @@ function initializeSocketIO(server, customLogger) {
           completedPosts: completedPosts?.data || [],
           activeCampaigns: activeCampaigns?.data || [],
           completedCampaigns: completedCampaigns?.data || [],
+          inactiveCampaigns: inactiveCampaigns?.data || [],
         });
 
         socketLogger.info('Account activity retrieved via socket', {
@@ -1495,6 +1510,7 @@ function initializeSocketIO(server, customLogger) {
           completedPosts: completedPosts?.data?.length || 0,
           activeCampaigns: activeCampaigns?.data?.length || 0,
           completedCampaigns: completedCampaigns?.data?.length || 0,
+          inactiveCampaigns: inactiveCampaigns?.data?.length || 0,
         });
       } catch (error) {
         socketLogger.error('Error getting account activity:', error);
