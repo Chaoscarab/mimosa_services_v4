@@ -26,6 +26,7 @@
     "pm2:delete": "pm2 delete all"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.78.0",
     "@aws-sdk/client-s3": "^3.901.0",
     "@aws-sdk/lib-storage": "^3.903.0",
     "@paralleldrive/cuid2": "^2.2.2",

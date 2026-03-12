@@ -1,0 +1,156 @@
+const Anthropic = require('@anthropic-ai/sdk');
+
+/**
+ * Create a per-worker Anthropic client instance.
+ * Each worker thread gets its own lightweight, stateless client.
+ */
+function createAnthropicClient() {
+    return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY || '' });
+}
+
+/**
+ * Generate a writing style summary from three text samples.
+ * @param {Object} client - Anthropic SDK client instance
+ * @param {string} textSample1 - First writing sample
+ * @param {string} textSample2 - Second writing sample
+ * @param {string} textSample3 - Third writing sample
+ * @param {Object} logger - Logger instance
+ * @returns {Promise<{success: boolean, summary?: string, error?: string}>}
+ */
+async function generateStyleSummary(client, textSample1, textSample2, textSample3, logger) {
+    const prompt = `You are a professional writing style analyst. Analyze the following three writing samples from the same author and produce a detailed style summary that could be used to replicate their writing voice.
+
+Your analysis should cover these four categories:
+
+1. **Structure** - How posts are organized: opening patterns, paragraph length, use of lists/numbering, formatting patterns, flow and transitions, closing patterns.
+
+2. **Tone & Voice** - Professional vs casual, first/second/third person usage, use of contractions, overall vibe, how rapport is built with the reader.
+
+3. **Common Expressions** - Recurring phrases, buzzwords, industry jargon, emoji usage, hashtag usage, calls-to-action patterns.
+
+4. **Formatting & Engagement** - Use of ALL CAPS, quotes, line breaks and spacing, hooks and engagement prompts, social cues, mobile readability.
+
+---
+
+**SAMPLE 1:**
+${textSample1}
+
+---
+
+**SAMPLE 2:**
+${textSample2}
+
+---
+
+**SAMPLE 3:**
+${textSample3}
+
+---
+
+Provide a comprehensive, structured style summary that another AI could use as a reference to write new content matching this author's voice. Be specific and cite examples from the samples.`;
+
+    try {
+        const msg = await client.messages.create({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 2000,
+            messages: [
+                {
+                    role: "user",
+                    content: prompt
+                }
+            ]
+        });
+
+        const summary = msg.content
+            .filter(block => block.type === 'text')
+            .map(block => block.text)
+            .join('\n');
+
+        logger.info('Style summary generated successfully', {
+            inputTokens: msg.usage?.input_tokens,
+            outputTokens: msg.usage?.output_tokens
+        });
+
+        return { success: true, summary };
+    } catch (error) {
+        logger.error('Failed to generate style summary', {
+            error: error.message,
+            status: error.status
+        });
+        return { success: false, error: error.message };
+    }
+}
+
+/**
+ * Generate a LinkedIn comment in the user's voice for a given post.
+ * @param {Object} client - Anthropic SDK client instance
+ * @param {string} postContent - The LinkedIn post to comment on
+ * @param {string} styleSummary - The user's writing style summary
+ * @param {string[]} chatHistory - Recent comments/messages for additional context
+ * @param {Object} logger - Logger instance
+ * @returns {Promise<{success: boolean, comment?: string, error?: string}>}
+ */
+async function generateComment(client, postContent, styleSummary, chatHistory, logger) {
+    let historyContext = '';
+    if (chatHistory && chatHistory.length > 0) {
+        historyContext = `\n\n**RECENT COMMENTS/MESSAGES BY THIS USER (for additional voice reference):**\n${chatHistory.map((msg, i) => `${i + 1}. ${msg}`).join('\n')}`;
+    }
+
+    const prompt = `You are a LinkedIn engagement specialist. Your task is to write a comment on a LinkedIn post that perfectly matches a specific user's writing voice.
+
+**USER'S WRITING STYLE:**
+${styleSummary}
+${historyContext}
+
+**LINKEDIN POST TO COMMENT ON:**
+${postContent}
+
+---
+
+Write a natural, engaging comment on the above post that:
+- Matches the user's writing style, tone, and voice exactly as described in the style summary
+- Is relevant and adds value to the conversation
+- Is an appropriate length for a LinkedIn comment (typically 1-4 sentences)
+- Does NOT use hashtags unless the style summary indicates the user commonly uses them in comments
+- Feels authentic and human, not AI-generated
+
+Respond with ONLY the comment text, no explanations or metadata.`;
+
+    try {
+        const msg = await client.messages.create({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 500,
+            messages: [
+                {
+                    role: "user",
+                    content: prompt
+                }
+            ]
+        });
+
+        const comment = msg.content
+            .filter(block => block.type === 'text')
+            .map(block => block.text)
+            .join('\n')
+            .trim();
+
+        logger.info('Comment generated successfully', {
+            inputTokens: msg.usage?.input_tokens,
+            outputTokens: msg.usage?.output_tokens
+        });
+
+        return { success: true, comment };
+    } catch (error) {
+        logger.error('Failed to generate comment', {
+            error: error.message,
+            status: error.status
+        });
+        return { success: false, error: error.message };
+    }
+}
+
+module.exports = {
+    createAnthropicClient,
+    generateStyleSummary,
+    generateComment
+};

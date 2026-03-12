@@ -917,6 +917,99 @@ function initializeSocketIO(server, customLogger) {
       }
     };
 
+    // ── Voice Summary Generation Handler ────────────────────────────────────
+    const handleGenerateVoiceSummary = async (input = {}) => {
+      try {
+        const normalized = normalizeWorkerEnvelope(input, 'generate_voice_summary');
+        const payload = {
+          ...input,
+          ...normalized.data,
+          mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
+        };
+
+        const { uuid, workspaceId, userId, mediaAccountId, textSample1, textSample2, textSample3 } = payload;
+
+        if (!uuid || !workspaceId || !userId || !mediaAccountId) {
+          emitWorkerEvent('voice_summary_response', mediaAccountId || socket.userId, {
+            uuid: uuid || 'unknown',
+            status: 'error',
+            message: 'Missing required fields (uuid, workspaceId, userId, mediaAccountId)'
+          });
+          return;
+        }
+
+        if (!textSample1 || !textSample2 || !textSample3) {
+          emitWorkerEvent('voice_summary_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: 'All three text samples are required'
+          });
+          return;
+        }
+
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          socketLogger.warn('Voice summary access denied - workspace not in user workspaces', {
+            userId: socket.userId,
+            requestedWorkspaceId: workspaceId,
+            uuid
+          });
+          emitWorkerEvent('voice_summary_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: 'Access denied to workspace'
+          });
+          return;
+        }
+
+        socketLogger.info('Voice summary generation request received', {
+          userId: socket.userId,
+          socketId: socket.id,
+          uuid,
+          mediaAccountId
+        });
+
+        emitWorkerEvent('voice_summary_response', mediaAccountId, {
+          uuid,
+          status: 'processing'
+        });
+
+        const result = await manager.addTask(uuid, 'generate_voice_summary', workspaceId, {
+          userId,
+          mediaAccountId,
+          textSample1,
+          textSample2,
+          textSample3
+        });
+
+        if (!result.success) {
+          socketLogger.error('Failed to post voice summary task to worker', {
+            userId: socket.userId,
+            uuid,
+            error: result.error
+          });
+
+          emitWorkerEvent('voice_summary_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: result.error || 'Failed to post task to worker'
+          });
+        } else {
+          socketLogger.info('Voice summary task posted to worker successfully', {
+            userId: socket.userId,
+            uuid,
+            taskId: result.taskId
+          });
+        }
+      } catch (error) {
+        socketLogger.error('Error handling voice summary request:', error);
+        emitWorkerEvent('voice_summary_response', input?.mediaAccountId || input?.mediaAccount || socket.userId, {
+          uuid: input.uuid || 'unknown',
+          status: 'error',
+          message: 'Internal server error'
+        });
+      }
+    };
+
     // Legacy listeners kept for backward compatibility
     socket.on('search_linkedin_id', handleSearchLinkedinId);
     socket.on('sn_people_search', handleSnPeopleSearch);
@@ -949,6 +1042,9 @@ function initializeSocketIO(server, customLogger) {
           break;
         case 'connection_request':
           await handleConnectionRequest(actionPayload);
+          break;
+        case 'generate_voice_summary':
+          await handleGenerateVoiceSummary(actionPayload);
           break;
         default:
           emitWorkerError(

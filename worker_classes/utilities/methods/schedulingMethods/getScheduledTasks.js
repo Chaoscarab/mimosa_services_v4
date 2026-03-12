@@ -170,38 +170,54 @@ async function getScheduledTasks() {
             }
        }
 
-       // Add post creation tasks if we have tranches scheduled
-       if(taskSchedule.length > 0 && scheduledPosts.rowCount > 0){
+       // Add posts to timeBoundTasks instead of task schedule
+       if(scheduledPosts.rowCount > 0){
             let api = apis.filter(api => api.api_label === "LINKEDIN_CREATE_POST")[0];
             if(!api){
                 throw new Error('No API method found for label: LINKEDIN_CREATE_POST');
             }
             let apiCheck = remainingCheck(api);
             if(apiCheck.canCall){
-                let randomIndex = Math.floor(Math.random() * taskSchedule.length);
-                if(Math.random() < 0.5){ 
-                    // 50% chance to add to end of list
-                    taskSchedule[randomIndex].unshift({type: "LINKEDIN_CREATE_POST", calls: 1})
-                }else{
-                    // add to start of list
-                    taskSchedule[randomIndex].push({type: "LINKEDIN_CREATE_POST", calls: 1})
+                for(const post of scheduledPosts.rows){
+                    this.timeBoundTasks.push({
+                        type: "LINKEDIN_CREATE_POST",
+                        calls: 1,
+                        scheduledTime: new Date(post.postDate)
+                    });
                 }
-                this.logger.info(`Added post creation task to tranche ${randomIndex}`);
+                // Sort by scheduled time (earliest first)
+                this.timeBoundTasks.sort((a, b) => a.scheduledTime - b.scheduledTime);
+                this.logger.info(`Added ${scheduledPosts.rowCount} posts to timeBoundTasks`, {
+                    scheduledTimes: this.timeBoundTasks.map(t => t.scheduledTime.toISOString())
+                });
             }
-       }else if(scheduledPosts.rowCount > 0 && activeSNInviteForms.rowCount === 0){
-            // No active SN invite forms, but we have posts - create schedule just for posts
-            this.logger.info('No active SN invite forms - scheduling based on posts only');
-            let api = apis.filter(api => api.api_label === "LINKEDIN_CREATE_POST")[0];
-            if(!api){
-                throw new Error('No API method found for label: LINKEDIN_CREATE_POST');
-            }
+       }
 
-            let apiCheck = remainingCheck(api);
-            if(apiCheck.canCall){
-                let algRes = await this.alogorithemScheduler(api.api_label, 120000, 300000, null, {limit_week: api.limit_week, limit_day: api.limit_day, calls_made_week: api.calls_made_week, calls_made_day: api.calls_made_day});
-                taskSchedule = algRes.callsArr; // Already returns array of arrays
-                this.logger.info(`Scheduled ${algRes.totalCalls} post creation calls in ${algRes.totalTranches} tranches`);
-            }  
+       // Check for active voice context (for comment generation)
+       let activeVoiceContextQuery = {
+           text: `SELECT vc.id, vc."mediaAccountId", vc."formState"
+                  FROM "voice_context" vc
+                  WHERE vc."mediaAccountId" = $1
+                  AND vc."formState" = 'active'
+                  AND vc."styleSummary" IS NOT NULL`,
+           values: [this.mediaAccountId]
+       };
+       let activeVoiceContext = await rawQuery(activeVoiceContextQuery, this.logger);
+       this.logger.info(`Found ${activeVoiceContext.rowCount} active voice context for comment generation`);
+
+       // Add comment generation task to schedule if voice context is active
+       if(activeVoiceContext.rowCount > 0 && taskSchedule.length > 0){
+            let randomIndex = Math.floor(Math.random() * taskSchedule.length);
+            if(Math.random() < 0.5){
+                taskSchedule[randomIndex].unshift({type: "GENERATE_COMMENT", calls: 1});
+            }else{
+                taskSchedule[randomIndex].push({type: "GENERATE_COMMENT", calls: 1});
+            }
+            this.logger.info(`Added comment generation task to tranche ${randomIndex}`);
+       } else if(activeVoiceContext.rowCount > 0 && taskSchedule.length === 0){
+            // Voice context active but no other tasks — create a minimal schedule
+            taskSchedule = [[{type: "GENERATE_COMMENT", calls: 1}]];
+            this.logger.info('Created schedule for comment generation only');
        }
 
        /*if(taskSchedule.length === 0){

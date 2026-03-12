@@ -61,6 +61,9 @@ async function handleGetTask(message, processor) {
             case 'connection_request':
                 await queueConnectionRequestTask(task, processor);
                 break;
+            case 'generate_voice_summary':
+                await queueVoiceSummaryTask(task, processor);
+                break;
             default:
                 throw new Error(`Unknown task type: ${task.task}`);
         }
@@ -275,6 +278,23 @@ async function queueInviteTestTask(task, processor, impromptuType = 'invite_test
 async function queueConnectionRequestTask(task, processor) {
     processor.logger.info('Received connection request task - adding to queue', { taskId: task.id });
     await queueInviteTestTask(task, processor, 'connection_request');
+}
+
+/**
+ * Queue voice summary generation task (no API limits — LLM call only)
+ */
+async function queueVoiceSummaryTask(task, processor) {
+    processor.logger.info('Received voice summary generation task - adding to queue', { taskId: task.id });
+
+    const impromptuTask = {
+        type: 'generate_voice_summary',
+        id: task.id,
+        input: task.input
+    };
+
+    processor.impromptuTasks.push(impromptuTask);
+    interruptCurrentTask(processor);
+    processor.triggerTaskProcessing();
 }
 
 /**

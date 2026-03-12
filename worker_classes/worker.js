@@ -32,6 +32,8 @@ class ClientWorker extends EventEmitter {
         // Scheduling and task management
         this.scheduledTasks = []
         this.impromptuTasks = []
+        this.timeBoundTasks = []
+        this.nextTimeBoundTask = null;
         this.currentTask = null;
         this.timeOfLastTask = null
         this.processingQueue = false;
@@ -175,6 +177,7 @@ class ClientWorker extends EventEmitter {
 
     pause(message = ''){
         this.running = false;
+        this.clearTimeBoundWatch();
         // Only interrupt if there's an active processor (i.e., a task is running)
         if(this.timeoutHandler && this.timeoutHandler.resolveProcessor) {
             this.timeoutHandler.interrupt();
@@ -203,6 +206,7 @@ class ClientWorker extends EventEmitter {
 
     async stop(message = '', reason = ''){
         this.running = false;
+        this.clearTimeBoundWatch();
         // Only interrupt if there's an active processor (i.e., a task is running)
         if(this.timeoutHandler && this.timeoutHandler.resolveProcessor) {
             this.timeoutHandler.interrupt();
@@ -236,6 +240,11 @@ class ClientWorker extends EventEmitter {
         if(!this.running && !this.isShuttingDown){
             this.running = true;
             this.logger.info(`Worker ${this.id} resumed`);
+
+            // Notify frontend that worker is no longer paused
+            if(parentPort) {
+                parentPort.postMessage({type: 'stateChange', state: {status: 'running', message: 'Worker resumed'}});
+            }
             
             // If event-driven system wasn't initialized yet (paused on startup), initialize it now
             if(!this.isInitialized){
@@ -323,6 +332,7 @@ async initializeEventDrivenSystem() {
             this.logger.info(`Worker ${this.id} event-driven system initialized`);
             
             // Notify WorkerManager that worker is ready to accept tasks
+            parentPort.postMessage({type: 'stateChange', state: {status: 'running', message: 'Worker initialized and running'}});
             parentPort.postMessage({
                 type: "workerReady",
                 workerId: this.id,
@@ -390,6 +400,48 @@ async initializeEventDrivenSystem() {
         });
     }
 
+    startTimeBoundWatch() {
+        if (this.timeBoundTasks.length === 0 || this.nextTimeBoundTask !== null) return;
+
+        const nextTask = this.timeBoundTasks[0];
+        const now = Date.now();
+        const scheduledTime = new Date(nextTask.scheduledTime).getTime();
+        const waitTime = Math.max(0, scheduledTime - now);
+
+        this.logger.info(`Starting time-bound watch, next task in ${waitTime}ms`, {
+            taskType: nextTask.type,
+            scheduledTime: new Date(nextTask.scheduledTime).toISOString(),
+            waitTime
+        });
+
+        this.nextTimeBoundTask = setTimeout(() => {
+            const task = this.timeBoundTasks.shift();
+            this.nextTimeBoundTask = null;
+
+            this.logger.info('Time-bound task ready, interrupting for execution', {
+                taskType: task.type,
+                scheduledTime: new Date(task.scheduledTime).toISOString()
+            });
+
+            // Add to front of impromptu queue for immediate execution
+            this.impromptuTasks.unshift(task);
+
+            // Interrupt current wait/sleep to pick up the task sooner
+            if (this.timeoutHandler && this.timeoutHandler.resolveProcessor && !this.timeoutHandler.isResolved) {
+                this.timeoutHandler.interrupt();
+            }
+
+            this.triggerTaskProcessing();
+        }, waitTime);
+    }
+
+    clearTimeBoundWatch() {
+        if (this.nextTimeBoundTask !== null) {
+            clearTimeout(this.nextTimeBoundTask);
+            this.nextTimeBoundTask = null;
+        }
+    }
+
 
 async processAvailableTasks() {
         if (!this.running || this.isShuttingDown || this.processingQueue) {
@@ -399,6 +451,9 @@ async processAvailableTasks() {
         this.processingQueue = true;
 
         try {
+
+            // Start time-bound watch if there are pending time-bound tasks
+            this.startTimeBoundWatch();
 
             // Check if first batch is empty
             if(Array.isArray(this.scheduledTasks) && this.scheduledTasks.length > 0 &&
@@ -416,7 +471,7 @@ async processAvailableTasks() {
             }
 
             // Check if we've reached end of day (midnight)
-            if(this.scheduledTasks.length === 0 && this.impromptuTasks.length === 0){
+            if(this.scheduledTasks.length === 0 && this.impromptuTasks.length === 0 && this.timeBoundTasks.length === 0){
                 const now = new Date();
                 const midnight = new Date(now);
                 midnight.setHours(24, 0, 0, 0); // Next midnight
@@ -462,7 +517,7 @@ async processAvailableTasks() {
             this.processingQueue = false;
             
             // If there are more tasks or still running, trigger processing again
-            if ((this.scheduledTasks.length > 0 || this.impromptuTasks.length > 0) && this.running) {
+            if ((this.scheduledTasks.length > 0 || this.impromptuTasks.length > 0 || this.timeBoundTasks.length > 0) && this.running) {
                 setImmediate(() => this.triggerTaskProcessing());
             }
         }
@@ -585,6 +640,8 @@ async processAvailableTasks() {
             // Clear any remaining task arrays
             this.scheduledTasks = [];
             this.impromptuTasks = [];
+            this.timeBoundTasks = [];
+            this.clearTimeBoundWatch();
             this.currentTask = null;
             
             // Close SQLite connection

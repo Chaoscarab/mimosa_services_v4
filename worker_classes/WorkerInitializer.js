@@ -29,6 +29,7 @@ const {
     deleteIncident, 
     deleteIncidentsByType 
 } = require('./utilities/methods/coreMethods/incidentTracker');
+const { createAnthropicClient } = require('./utilities/llm/claudeClient');
 
 /**
  * Bind all job handler methods to the worker instance
@@ -94,6 +95,9 @@ function initializeWorkerMethods(worker) {
     bindManagementMethods(worker);
     bindIncidentMethods(worker);
     initializeAsyncMethods(worker);
+    
+    // Initialize per-worker Anthropic client for LLM tasks
+    worker.anthropic = createAnthropicClient();
     
     worker.logger?.debug('Worker methods initialized', {
         jobHandlers: [

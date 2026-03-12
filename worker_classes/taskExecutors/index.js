@@ -17,6 +17,8 @@ const startDayCleanup = require('./startDayCleanup');
 const sleep = require('./sleep');
 const testTask = require('./testTask');
 const testRunDone = require('./testRunDone');
+const generateVoiceSummary = require('./generateVoiceSummary');
+const generateComment = require('./generateComment');
 
 /**
  * Task executor registry
@@ -38,7 +40,9 @@ const taskExecutors = {
     'start_day_cleanup': startDayCleanup,
     'short_sleep': sleep,
     'long_sleep': sleep,
-    'test_task': testTask
+    'test_task': testTask,
+    'generate_voice_summary': generateVoiceSummary,
+    'GENERATE_COMMENT': generateComment
 };
 
 /**
