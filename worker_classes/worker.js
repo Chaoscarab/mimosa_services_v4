@@ -145,19 +145,21 @@ class ClientWorker extends EventEmitter {
             });
         }
         if(this.running){
-            // Check for existing pause incidents before starting event-driven system
+            // Check for existing pause incidents - stay paused if found
             try {
                 const pauseIncidents = await this.getIncidentsByType('paused');
                 
                 if (pauseIncidents && pauseIncidents.length > 0) {
-                    this.logger.warn('Pause incident found on startup - pausing worker', {
+                    this.logger.warn('Pause incident found on startup - worker will remain paused', {
                         incidentCount: pauseIncidents.length,
                         latestIncident: pauseIncidents[pauseIncidents.length - 1]
                     });
-                    this.pause('Worker resumed from paused state');
                     
-                    // Clean up the pause incidents
-                    await this.deleteIncidentsByType('paused');
+                    // Set paused state directly (don't call this.pause() — it creates a new incident)
+                    this.running = false;
+                    if(parentPort) {
+                        parentPort.postMessage({type: 'stateChange', state: {status: 'paused'}});
+                    }
                     
                     return;
                 }
