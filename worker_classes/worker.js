@@ -478,12 +478,10 @@ async processAvailableTasks() {
             // Start time-bound watch if there are pending time-bound tasks
             this.startTimeBoundWatch();
 
-            // Check if first batch is empty
-            if(Array.isArray(this.scheduledTasks) && this.scheduledTasks.length > 0 &&
+            // Strip all leading empty batches immediately (no sleep - these are scheduler padding)
+            while(Array.isArray(this.scheduledTasks) && this.scheduledTasks.length > 0 &&
                (!Array.isArray(this.scheduledTasks[0]) || this.scheduledTasks[0].length === 0)){
-                this.logger.info(`Empty batch detected, sleeping before removing (${this.scheduledTasks.length} batches remaining)`);
-                await this.sleep('long_sleep');
-                this.logger.info(`Removing empty batch (${this.scheduledTasks.length} batches remaining)`);
+                this.logger.info(`Stripping empty batch (${this.scheduledTasks.length} batches remaining)`);
                 this.scheduledTasks.shift();
             }
             
@@ -529,6 +527,22 @@ async processAvailableTasks() {
                      Array.isArray(this.scheduledTasks[0]) && this.scheduledTasks[0].length > 0) {
                 const task = this.scheduledTasks[0].shift();
                 await executeTask(task, this);
+                
+                // If we just emptied this batch (completed a tranch), handle transition
+                if (this.scheduledTasks[0] && this.scheduledTasks[0].length === 0) {
+                    this.scheduledTasks.shift(); // Remove completed batch
+                    // Strip any following empty padding batches
+                    while (this.scheduledTasks.length > 0 && 
+                           (!Array.isArray(this.scheduledTasks[0]) || this.scheduledTasks[0].length === 0)) {
+                        this.logger.info(`Stripping empty padding batch (${this.scheduledTasks.length} batches remaining)`);
+                        this.scheduledTasks.shift();
+                    }
+                    // If more batches with tasks remain, sleep between tranches
+                    if (this.scheduledTasks.length > 0) {
+                        this.logger.info(`Tranch complete, sleeping between tranches (${this.scheduledTasks.length} batches remaining)`);
+                        await this.sleep('long_sleep');
+                    }
+                }
             }
 
 

@@ -205,19 +205,10 @@ async function getScheduledTasks() {
        let activeVoiceContext = await rawQuery(activeVoiceContextQuery, this.logger);
        this.logger.info(`Found ${activeVoiceContext.rowCount} active voice context for comment generation`);
 
-       // Add comment generation task to schedule if voice context is active
-       if(activeVoiceContext.rowCount > 0 && taskSchedule.length > 0){
-            let randomIndex = Math.floor(Math.random() * taskSchedule.length);
-            if(Math.random() < 0.5){
-                taskSchedule[randomIndex].unshift({type: "GENERATE_COMMENT", calls: 1});
-            }else{
-                taskSchedule[randomIndex].push({type: "GENERATE_COMMENT", calls: 1});
-            }
-            this.logger.info(`Added comment generation task to tranche ${randomIndex}`);
-       } else if(activeVoiceContext.rowCount > 0 && taskSchedule.length === 0){
-            // Voice context active but no other tasks — create a minimal schedule
-            taskSchedule = [[{type: "GENERATE_COMMENT", calls: 1}]];
-            this.logger.info('Created schedule for comment generation only');
+       // Add comment generation as impromptu task (doesn't use Unipile, no rate limiting needed)
+       if(activeVoiceContext.rowCount > 0){
+            this.impromptuTasks.push({type: "GENERATE_COMMENT", calls: 1});
+            this.logger.info('Added comment generation to impromptu tasks (runs independently of tranch schedule)');
        }
 
        /*if(taskSchedule.length === 0){
