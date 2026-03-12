@@ -167,8 +167,9 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
         for(let i = 0; i < config.tranch.maxCount; i++){
             const callsRemaining = callsScheduledForDay - callsScheduled;
             const tranchesRemaining = tranchesAlloted - tranchesScheduled;
+            const slotsRemaining = config.tranch.maxCount - i;
             
-            this.logger.debug(`Tranch ${i}: callsRemaining=${callsRemaining}, tranchesRemaining=${tranchesRemaining}, callsScheduled=${callsScheduled}, tranchesScheduled=${tranchesScheduled}`);
+            this.logger.debug(`Tranch ${i}: callsRemaining=${callsRemaining}, tranchesRemaining=${tranchesRemaining}, slotsRemaining=${slotsRemaining}, callsScheduled=${callsScheduled}, tranchesScheduled=${tranchesScheduled}`);
             
             if(tranchesRemaining <= 0 || callsRemaining <= 0){
                 callsArr.push([]); // Empty array for skipped tranche
@@ -177,14 +178,16 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
             }
 
             const minTranchesNeededForRemainingCalls = Math.ceil(callsRemaining / maxCallsPerTranch);
-            const maxSkippableTranches = Math.max(0, tranchesRemaining - minTranchesNeededForRemainingCalls);
-            const skipProbability = tranchesRemaining > 0 ? maxSkippableTranches / tranchesRemaining : 0;
+            // Use slotsRemaining (not tranchesRemaining) to calculate skip probability
+            // so we never skip more slots than we can afford
+            const maxSkippableSlots = Math.max(0, slotsRemaining - tranchesRemaining);
+            const skipProbability = slotsRemaining > 0 ? maxSkippableSlots / slotsRemaining : 0;
             
 
             let randomNum = Math.random();
-            this.logger.debug(`Tranch ${i}: skipProb=${skipProbability}, random=${randomNum}, maxSkippable=${maxSkippableTranches}`);
+            this.logger.debug(`Tranch ${i}: skipProb=${skipProbability}, random=${randomNum}, maxSkippableSlots=${maxSkippableSlots}`);
             
-            if(randomNum < skipProbability && maxSkippableTranches > 0){
+            if(randomNum < skipProbability && maxSkippableSlots > 0){
                 callsArr.push([]); // Empty array for skipped tranche
                 this.logger.debug(`Tranch ${i}: Randomly skipped`);
                 continue;
