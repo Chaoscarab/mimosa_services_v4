@@ -231,15 +231,18 @@ async function inviteTest () {
                 // Filter out:
                 // 1. Profiles that already have pending invitations
                 // 2. 1st degree connections (DISTANCE_1) - don't invite people already connected
+                // 3. DISTANCE_3 profiles without open_profile (require email for connection request)
                 const profilesToInvite = searchResults.response.items.filter(item => {
                     const hasExistingInvite = existingInviteIdSet.has(item.id);
                     const is1stDegree = item.network_distance === 'DISTANCE_1';
-                    return !hasExistingInvite && !is1stDegree;
+                    const requiresEmail = item.network_distance === 'DISTANCE_3' && item.open_profile !== true;
+                    return !hasExistingInvite && !is1stDegree && !requiresEmail;
                 });
                 
                 // Detailed breakdown of removed profiles
                 const firstDegreeProfiles = searchResults.response.items.filter(item => item.network_distance === 'DISTANCE_1');
                 const duplicateProfiles = searchResults.response.items.filter(item => existingInviteIdSet.has(item.id));
+                const emailRequiredProfiles = searchResults.response.items.filter(item => item.network_distance === 'DISTANCE_3' && item.open_profile !== true);
                 
                 this.logger.info('Test: Filtered profiles for invitation', {
                     mediaAccountId: this.mediaAccountId,
@@ -250,6 +253,8 @@ async function inviteTest () {
                     duplicateSample: duplicateProfiles.slice(0, 3).map(p => p.id),
                     firstDegreeCount: firstDegreeProfiles.length,
                     firstDegreeSample: firstDegreeProfiles.slice(0, 3).map(p => p.id),
+                    emailRequiredCount: emailRequiredProfiles.length,
+                    emailRequiredSample: emailRequiredProfiles.slice(0, 3).map(p => ({ id: p.id, distance: p.network_distance, open_profile: p.open_profile })),
                     profilesToInvite: profilesToInvite.length,
                     removed: searchResults.response.items.length - profilesToInvite.length,
                     filterCheck: {

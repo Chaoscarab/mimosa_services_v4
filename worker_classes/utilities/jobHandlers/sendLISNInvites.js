@@ -233,6 +233,7 @@ async function sendLISNInvites () {
                 // 1. Profiles with pending_invitation: true (already invited)
                 // 2. Profiles with network_distance: 'OUT_OF_NETWORK' (cannot invite)
                 // 3. Profiles with network_distance: 'DISTANCE_1' (already connected)
+                // 4. DISTANCE_3 profiles without open_profile (require email for connection request)
                 const profilesToInvite = searchResults.response.items.filter(item => {
                     // Filter out profiles with pending invitations
                     if (item.pending_invitation === true) {
@@ -249,6 +250,11 @@ async function sendLISNInvites () {
                         return false;
                     }
                     
+                    // Filter out DISTANCE_3 profiles without open_profile (require email)
+                    if (item.network_distance === 'DISTANCE_3' && item.open_profile !== true) {
+                        return false;
+                    }
+                    
                     return true;
                 });
                 
@@ -256,6 +262,7 @@ async function sendLISNInvites () {
                 const pendingInviteProfiles = searchResults.response.items.filter(item => item.pending_invitation === true);
                 const outOfNetworkProfiles = searchResults.response.items.filter(item => item.network_distance === 'OUT_OF_NETWORK');
                 const alreadyConnectedProfiles = searchResults.response.items.filter(item => item.network_distance === 'DISTANCE_1');
+                const emailRequiredProfiles = searchResults.response.items.filter(item => item.network_distance === 'DISTANCE_3' && item.open_profile !== true);
                 
                 this.logger.info('Filtered profiles for invitations', {
                     mediaAccountId: this.mediaAccountId,
@@ -266,6 +273,8 @@ async function sendLISNInvites () {
                     outOfNetworkSample: outOfNetworkProfiles.slice(0, 3).map(p => p.id),
                     alreadyConnectedCount: alreadyConnectedProfiles.length,
                     alreadyConnectedSample: alreadyConnectedProfiles.slice(0, 3).map(p => p.id),
+                    emailRequiredCount: emailRequiredProfiles.length,
+                    emailRequiredSample: emailRequiredProfiles.slice(0, 3).map(p => ({ id: p.id, distance: p.network_distance, open_profile: p.open_profile })),
                     profilesToInvite: profilesToInvite.length,
                     removed: searchResults.response.items.length - profilesToInvite.length
                 });
@@ -277,12 +286,17 @@ async function sendLISNInvites () {
                     let profile = profilesToInvite[i];
                     
                     // Sanity check: verify this profile wasn't somehow in the filtered list
-                    if(profile.pending_invitation === true || profile.network_distance === 'OUT_OF_NETWORK' || profile.network_distance === 'DISTANCE_1'){
+                    const shouldBeFiltered = profile.pending_invitation === true || 
+                        profile.network_distance === 'OUT_OF_NETWORK' || 
+                        profile.network_distance === 'DISTANCE_1' ||
+                        (profile.network_distance === 'DISTANCE_3' && profile.open_profile !== true);
+                    if(shouldBeFiltered){
                         this.logger.error('CRITICAL: Profile slipped through filter - PAUSING WORKER', {
                             profileId: profile.id,
                             profileName: profile.name,
                             pending_invitation: profile.pending_invitation,
                             network_distance: profile.network_distance,
+                            open_profile: profile.open_profile,
                             shouldHaveBeenFiltered: true,
                             reason: 'Filter failed to exclude invalid profile'
                         });

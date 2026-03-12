@@ -1,0 +1,72 @@
+curl --request POST \
+     --url 'https://api8.unipile.com:13831/api/v1/linkedin/search?account_id=6jsCNv6fQN-Lfy7S1xS_ow' \
+     --header 'X-API-KEY: /W+WYWxE.QlyqZnJKt7rLCDIPstl8OGl/zS20EG1Z2ZSwUX4gWEM=' \
+     --header 'accept: application/json' \
+     --header 'content-type: application/json' \
+     --data '
+{
+  "api": "sales_navigator",
+  "category": "people",
+  "first_name": " Irma",
+  "last_name": "Prior",
+  "network_distance": [
+    3
+  ]
+}
+'
+
+{
+  "object": "LinkedinSearch",
+  "items": [
+    {
+      "type": "PEOPLE",
+      "id": "ACwAAAxXS9wBsV2cDFzA9dR6ZFHQFVi9oUV53Ts",
+      "industry": null,
+      "name": "Irma Prior",
+      "first_name": "Irma",
+      "last_name": "Prior",
+      "member_urn": "urn:li:member:207047644",
+      "public_identifier": "irma-prior-2a440b59",
+      "public_profile_url": "https://www.linkedin.com/in/irma-prior-2a440b59",
+      "profile_url": "https://www.linkedin.com/sales/lead/ACwAAAxXS9wBsV2cDFzA9dR6ZFHQFVi9oUV53Ts,NAME_SEARCH,8zQt",
+      "profile_picture_url": null,
+      "profile_picture_url_large": null,
+      "network_distance": "DISTANCE_3",
+      "location": "Houston, Texas, United States",
+      "headline": "Travel Agent at Carlson Wagonlit Travel",
+      "pending_invitation": false,
+      "current_positions": [
+        {
+          "company": "Carlsonwagonlit",
+          "company_id": null,
+          "location": null,
+          "industry": [],
+          "role": "Travel Agent",
+          "tenure_at_company": {},
+          "tenure_at_role": {},
+          "skills": null,
+          "company_url": null
+        }
+      ],
+      "open_profile": false,
+      "premium": false
+    }
+  ],
+  "config": {
+    "params": {
+      "api": "sales_navigator",
+      "category": "people",
+      "first_name": " Irma",
+      "last_name": "Prior",
+      "network_distance": [
+        3
+      ]
+    }
+  },
+  "paging": {
+    "start": 0,
+    "page_count": 1,
+    "total_count": 1
+  },
+  "cursor": null
+}
