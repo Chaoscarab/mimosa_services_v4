@@ -156,6 +156,18 @@ function createWALConnection(dbPath = './database_files/database.db', options = 
                     metric_value TEXT NOT NULL,
                     recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 );
+
+                -- Opt-out tracking for compliance
+                CREATE TABLE IF NOT EXISTS opt_out_profiles (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    account_id TEXT NOT NULL,
+                    provider_id TEXT NOT NULL,
+                    reason TEXT,
+                    source TEXT DEFAULT 'auto',
+                    confidence REAL DEFAULT 1.0,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS idx_opt_out_account_provider ON opt_out_profiles(account_id, provider_id);
             `);
         } catch (err) {
             logger.error('Creating tables', err);
@@ -652,6 +664,19 @@ function createWALConnection(dbPath = './database_files/database.db', options = 
                 `SELECT * FROM notifications 
                 WHERE created_at > datetime('now', '-1 day') 
                 ORDER BY updated_at DESC LIMIT ?`),
+
+            // Opt-out tracking queries
+            insertOptOut: safePrepare('insertOptOut',
+                `INSERT INTO opt_out_profiles (account_id, provider_id, reason, source, confidence) VALUES (?, ?, ?, ?, ?)`),
+
+            getOptOut: safePrepare('getOptOut',
+                `SELECT * FROM opt_out_profiles WHERE account_id = ? AND provider_id = ? LIMIT 1`),
+
+            getOptOutsByAccount: safePrepare('getOptOutsByAccount',
+                `SELECT * FROM opt_out_profiles WHERE account_id = ? ORDER BY created_at DESC`),
+
+            deleteOptOut: safePrepare('deleteOptOut',
+                `DELETE FROM opt_out_profiles WHERE account_id = ? AND provider_id = ?`),
                 
         };
 
@@ -858,6 +883,24 @@ function createWALConnection(dbPath = './database_files/database.db', options = 
                     WHERE created_at < datetime('now', '-' || ? || ' days')
                 `);
                 return runWithRetry(stmt, [days]);
+            },
+
+            // Opt-out tracking helpers
+            async insertOptOut(account_id, provider_id, reason, source = 'auto', confidence = 1.0) {
+                return runWithRetry(queries.insertOptOut, [account_id, provider_id, reason, source, confidence]);
+            },
+
+            async isOptedOut(account_id, provider_id) {
+                const row = await getWithRetry(queries.getOptOut, [account_id, provider_id]);
+                return !!row;
+            },
+
+            async getOptOutsByAccount(account_id) {
+                return allWithRetry(queries.getOptOutsByAccount, [account_id]);
+            },
+
+            async deleteOptOut(account_id, provider_id) {
+                return runWithRetry(queries.deleteOptOut, [account_id, provider_id]);
             },
             
             // New helper to get database metrics and stats

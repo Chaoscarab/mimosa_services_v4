@@ -525,8 +525,21 @@ async processAvailableTasks() {
             // Then process scheduled tasks
             else if (Array.isArray(this.scheduledTasks) && this.scheduledTasks.length > 0 && 
                      Array.isArray(this.scheduledTasks[0]) && this.scheduledTasks[0].length > 0) {
+                const originalBatchSize = this.scheduledTasks[0].length + 1; // +1 because we haven't shifted yet
                 const task = this.scheduledTasks[0].shift();
                 await executeTask(task, this);
+                
+                // Early-exit: occasionally end tranch at 80-95% completion
+                const earlyExitThreshold = config.tranch?.earlyExitThreshold || 0.80;
+                const earlyExitChance = config.tranch?.earlyExitChance || 0.12;
+                if (this.scheduledTasks[0] && this.scheduledTasks[0].length > 0) {
+                    const completionPercent = 1 - (this.scheduledTasks[0].length / originalBatchSize);
+                    if (completionPercent >= earlyExitThreshold && Math.random() < earlyExitChance) {
+                        const skipped = this.scheduledTasks[0].length;
+                        this.logger.info(`Early tranch exit at ${(completionPercent * 100).toFixed(0)}% completion, skipping ${skipped} remaining tasks`);
+                        this.scheduledTasks[0] = [];
+                    }
+                }
                 
                 // If we just emptied this batch (completed a tranch), handle transition
                 if (this.scheduledTasks[0] && this.scheduledTasks[0].length === 0) {

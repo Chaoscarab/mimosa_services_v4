@@ -1,0 +1,57 @@
+Customer loyalty posts help you:
+• Retain existing customers and clients
+• Build long-term relationships
+• Encourage repeat business and referrals
+• Show appreciation for your loyal audience
+
+Sales-focused posts help you:
+• Convert prospects into paying customers
+• Drive immediate purchase decisions
+• Highlight special offers and promotions
+• Create urgency and encourage action
+
+Business interest posts help you:
+• Generate qualified leads for your business
+• Showcase your products or services effectively
+• Attract potential clients and customers
+• Build interest in your business offerings
+
+Engagement posts help you:
+• Start meaningful conversations with your audience
+• Build a community around your content
+• Increase comments, likes, and shares
+• Strengthen relationships with existing connections
+
+Get noticed/discovered posts help you:
+• Increase your visibility in your industry
+• Attract new followers and connections
+• Establish your expertise and credibility
+• Get your content shared by others
+
+Content Assistant
+AI Assistant
+Hi there! I'm your LinkedIn content assistant. I'll help you create engaging posts that align with your brand voice and content goals. I see you want to build awareness. What topic would you like to create content about today?
+
+Content Strategy
+What's your primary content goal?
+
+Build brand awareness
+
+Generate leads
+
+Establish thought leadership
+
+Share company updates
+
+Network and connect
+
+Other
+
+What topics do you want to cover?
+input: I create content that builds engagement with companies and investors alike. My main themes include:
+Innovation in international expansion, including case studies and tools for scaling across borders
+Why a Fractional Executive outperforms a Consultant when companies need growth, not just advice
+Global softlanding strategies—how to enter new markets with speed and impact
+Investor/startup matchmaking using AI, and how founders can prepare to meet the right funders
+
+I’m open to other relevant topics that build trust and visibility with these audiences.

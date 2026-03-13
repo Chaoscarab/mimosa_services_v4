@@ -43,7 +43,11 @@
             
             // If timeout is specified, set up the timeout
             if (timeoutMin !== null && timeoutMax !== null) {
-                let delay = Math.floor(Math.random() * (timeoutMax - timeoutMin + 1)) + timeoutMin;
+                // Gaussian-like distribution (central limit theorem: sum of 3 uniforms)
+                // Clusters delays around midpoint with occasional outliers
+                const gaussian = (Math.random() + Math.random() + Math.random()) / 3;
+                let delay = Math.floor(timeoutMin + gaussian * (timeoutMax - timeoutMin));
+                delay = Math.max(timeoutMin, Math.min(timeoutMax, delay));
                 this.timeoutLength = delay;
                 const formattedDelay = delay < 1000 ? `${delay}ms` : `${(delay/1000).toFixed(2)}s`;
                 const expectedCompletionTime = new Date(startTime + delay).toISOString();

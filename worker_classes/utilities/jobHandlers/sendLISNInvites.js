@@ -124,6 +124,8 @@ async function sendLISNInvites () {
       
 
         let running = true;
+        let consecutiveEmptySearches = 0;
+        const MAX_CONSECUTIVE_EMPTY_SEARCHES = 3;
 
         while(running){
                 // Perform LinkedIn search
@@ -196,6 +198,11 @@ async function sendLISNInvites () {
                 }
                 this.logger.info(`Successfully performed LinkedIn search with ${searchResults.response.items.length} results`);
 
+                // Micro-pause: simulate human browsing search results before acting
+                const scanDelay = 5000 + Math.random() * 25000;
+                this.logger.info(`Micro-pause: scanning results for ${(scanDelay / 1000).toFixed(1)}s before processing`);
+                await new Promise(resolve => setTimeout(resolve, scanDelay));
+
                 // Update search API call count (1 search performed)
                 let calls_made_day = searchAPI.calls_made_day + 1;
                 let calls_made_week = searchAPI.calls_made_week + 1;
@@ -234,7 +241,7 @@ async function sendLISNInvites () {
                 // 1. Profiles with pending_invitation: true (already invited)
                 // 2. Profiles with network_distance: 'OUT_OF_NETWORK' (cannot invite)
                 // 3. Profiles with network_distance: 'DISTANCE_1' (already connected)
-                // Note: DISTANCE_3 profiles are NOT filtered - Sales Navigator can send invites without email
+                // 4. DISTANCE_3 profiles without open_profile (require email for connection request)
                 const profilesToInvite = searchResults.response.items.filter(item => {
                     // Filter out profiles with pending invitations
                     if (item.pending_invitation === true) {
@@ -251,6 +258,11 @@ async function sendLISNInvites () {
                         return false;
                     }
                     
+                    // Filter out DISTANCE_3 profiles without open_profile (require email)
+                    if (item.network_distance === 'DISTANCE_3' && item.open_profile !== true) {
+                        return false;
+                    }
+                    
                     return true;
                 });
                 
@@ -258,6 +270,7 @@ async function sendLISNInvites () {
                 const pendingInviteProfiles = searchResults.response.items.filter(item => item.pending_invitation === true);
                 const outOfNetworkProfiles = searchResults.response.items.filter(item => item.network_distance === 'OUT_OF_NETWORK');
                 const alreadyConnectedProfiles = searchResults.response.items.filter(item => item.network_distance === 'DISTANCE_1');
+                const emailRequiredProfiles = searchResults.response.items.filter(item => item.network_distance === 'DISTANCE_3' && item.open_profile !== true);
                 
                 this.logger.info('Filtered profiles for invitations', {
                     mediaAccountId: this.mediaAccountId,
@@ -268,9 +281,50 @@ async function sendLISNInvites () {
                     outOfNetworkSample: outOfNetworkProfiles.slice(0, 3).map(p => p.id),
                     alreadyConnectedCount: alreadyConnectedProfiles.length,
                     alreadyConnectedSample: alreadyConnectedProfiles.slice(0, 3).map(p => p.id),
+                    emailRequiredCount: emailRequiredProfiles.length,
+                    emailRequiredSample: emailRequiredProfiles.slice(0, 3).map(p => ({ id: p.id, distance: p.network_distance, open_profile: p.open_profile })),
                     profilesToInvite: profilesToInvite.length,
                     removed: searchResults.response.items.length - profilesToInvite.length
                 });
+
+                // Track consecutive searches with no invitable profiles
+                if(profilesToInvite.length === 0){
+                    consecutiveEmptySearches++;
+                    this.logger.info('No invitable profiles in this search page', {
+                        consecutiveEmptySearches,
+                        maxAllowed: MAX_CONSECUTIVE_EMPTY_SEARCHES
+                    });
+
+                    if(consecutiveEmptySearches >= MAX_CONSECUTIVE_EMPTY_SEARCHES){
+                        this.logger.info('Campaign exhausted - no invitable profiles found after consecutive searches', {
+                            consecutiveEmptySearches,
+                            mediaAccountId: this.mediaAccountId,
+                            campaignId: activeInviteSequence.id,
+                            formId: savedForm.id
+                        });
+
+                        // Mark campaign as complete and deactivate
+                        await updateRecord('snpeoplesearch', savedForm.id, { formState: "exhausted" }, this.logger);
+                        await updateRecord('snpeoplesearch_connectionmessage', activeInviteSequence.id, { isCompleted: true, isActive: false }, this.logger);
+
+                        // Remove remaining LINKEDIN_SALES_NAVIGATOR_MESSAGE tasks from scheduled tranches
+                        if(Array.isArray(this.scheduledTasks)){
+                            for(let batchIdx = 0; batchIdx < this.scheduledTasks.length; batchIdx++){
+                                if(Array.isArray(this.scheduledTasks[batchIdx])){
+                                    this.scheduledTasks[batchIdx] = this.scheduledTasks[batchIdx].filter(
+                                        t => t.type !== 'LINKEDIN_SALES_NAVIGATOR_MESSAGE'
+                                    );
+                                }
+                            }
+                            this.logger.info('Removed remaining LINKEDIN_SALES_NAVIGATOR_MESSAGE tasks from scheduled tranches');
+                        }
+
+                        running = false;
+                        break;
+                    }
+                } else {
+                    consecutiveEmptySearches = 0;
+                }
                 
                 let i = 0;
                 const maxInvites = Math.min(this.currentTask.calls, profilesToInvite.length);
@@ -278,10 +332,39 @@ async function sendLISNInvites () {
 
                     let profile = profilesToInvite[i];
                     
+                    // Pre-send duplicate check: skip if already invited in database
+                    try {
+                        const alreadyInvited = await invitationExists(profile.id, this.mediaAccountId);
+                        if (alreadyInvited) {
+                            this.logger.info('Skipping already-invited profile (duplicate check)', {
+                                profileId: profile.id, profileName: profile.name
+                            });
+                            i++;
+                            continue;
+                        }
+                    } catch (dupCheckErr) {
+                        this.logger.warn('Duplicate check failed, proceeding with invite', { error: dupCheckErr.message });
+                    }
+
+                    // Opt-out check: skip if profile was previously marked as opted-out
+                    try {
+                        const isOptedOut = await this.sqlite.helpers.isOptedOut(this.id, profile.id);
+                        if (isOptedOut) {
+                            this.logger.info('Skipping opted-out profile', {
+                                profileId: profile.id, profileName: profile.name
+                            });
+                            i++;
+                            continue;
+                        }
+                    } catch (optOutErr) {
+                        this.logger.warn('Opt-out check failed, proceeding with invite', { error: optOutErr.message });
+                    }
+                    
                     // Sanity check: verify this profile wasn't somehow in the filtered list
                     const shouldBeFiltered = profile.pending_invitation === true || 
                         profile.network_distance === 'OUT_OF_NETWORK' || 
-                        profile.network_distance === 'DISTANCE_1';
+                        profile.network_distance === 'DISTANCE_1' ||
+                        (profile.network_distance === 'DISTANCE_3' && profile.open_profile !== true);
                     if(shouldBeFiltered){
                         this.logger.error('CRITICAL: Profile slipped through filter - PAUSING WORKER', {
                             profileId: profile.id,
@@ -352,6 +435,21 @@ async function sendLISNInvites () {
                         });
                         this.pause('DISTANCE_1 profile was not filtered properly');
                         throw new Error(`Already-connected profile slipped through filter: ${profile.id}`);
+                    }
+                    
+                    // Handle missing_parameters error (email required for this profile)
+                    // Skip this profile and continue - don't pause the worker
+                    if(inviteResult.error && typeof inviteResult.error === 'object' && 
+                       inviteResult.error.type === 'errors/missing_parameters'){
+                        this.logger.warn('Profile requires email for invitation - skipping', {
+                            profileId: profile.id,
+                            profileName: profile.name,
+                            network_distance: profile.network_distance,
+                            open_profile: profile.open_profile,
+                            note: 'Profile slipped through DISTANCE_3 filter or API requires email unexpectedly'
+                        });
+                        i++;
+                        continue;
                     }
                     
                     // Handle any other invitation sending errors - log and pause worker

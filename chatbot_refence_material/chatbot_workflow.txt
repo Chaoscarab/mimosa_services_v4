@@ -1,0 +1,238 @@
+
+
+
+brand profile => target Audience => engagement automation
+
+a) brand profile, 
+summary: the job of this is the generate a prompt wrapper elements that will provide the llm with the nessessary context to imitate the users voice, while providing the background information to maintain a beleivable humanlike repsonses to queries.
+it consists of two field catagories each with multiple fields: 
+the first is professional information which includes background, goals, achievments this provides informational context that allows the model to answer questions about themselves. 
+the second category is the writing samples, there should be three linkedin writing examples and a blog post or article example, we should also display past written conversation examples between the user and at least one other party.
+the purpose of the second category is to give the model the context nessessary to mimic the users writting style and voice.
+
+these two catagories should be used to generate an ai summary of the style the user follows: 
+
+example inputs: 
+    Professional information: 
+        What's your profession or role?
+        I specialize in two equally important services:I’m a maestro of international expansion, helping medium-sized companies scale globally with smarter, faster, and more cost-effective strategies. From market entry to partnerships and operations setup, I guide clients through every step with a proven system backed by 25+ years of experience and over $500M in international revenue growth.I’m also building a new AI-powered service that matches startups with aligned investors, without relying on closed networks or outdated connections. This innovative approach helps both founders and funders find the right fit more efficiently.I do this under the Bizdeglo brand—offering practical, results-driven strategies for growth across regions like the U.S., LATAM, UK, EMEA, and beyond.
+        Who is your target audience?
+        I focus on two key audiences:
+
+            Medium-sized companies looking to expand internationally—either from the U.S. to global markets or into the U.S. from abroad. Given the shifting economic landscape and rising trade barriers, many of these companies are seeking trusted guidance to enter new markets efficiently. I have unique strengths in regions like the U.S., LATAM, UK, Spain, Italy, EMEA, and Australia.
+
+                Angel investors, venture capitalists, and private equity groups, especially in the U.S. and Europe, who are open to discovering high-potential startups through organic, relationship-driven introductions. My goal is to engage them in conversation and ultimately arrange video presentations with aligned startup founders.
+                What do you want to achieve?
+                I like to use the "Challenger sales" methodology. I help my clients achieve two key outcomes:
+                - Faster, smarter, and more cost-effective international expansion, enabling them to enter new markets with less friction and begin generating ROI sooner.
+                - Investor-startup matching without barriers—I remove the usual limitations of closed networks or cold outreach by using AI-powered methods and strategic positioning to facilitate warm, meaningful introductions that align interest and timing.
+
+LinkedIn Writing Samples:
+    LinkedIn Example 1 *: 
+        The Art of “Seeing” – Chapter 3
+        Tamer Flores, Maestro of Innovation-Expansion Orchestra
+        Tamer Flores, Maestro of Innovation-Expansion Orchestra
+        Fractional Executive | $500M+ Revenue Growth 📈 | AI Entrepreneur & Investor Matching Expert | Global Expansion & Softlanding 🌍 | Driving Innovation | Cost-Effective, Scalable Solutions | BETTER-SIMPLE-DIFFERENT
+
+
+August 28, 2023
+By Tamer Flores – CEO, International Growth Specialist
+
+Have you ever “SEEN” the opportunity to get ahead in your market with just a few adaptations of your product and exceptionally take advantage of it? 
+
+With the right Expansion & Commercial knowledge you just might have the chance to do that, and this is one time when I seized such opportunity.
+
+THE CASE OF “REQUESTING THE RIGHT FEATURES FOR YOUR MARKET”:
+
+When I was working as CEO of a company distributing Pacemakers and Implantable Cardioverter Defibrillators (ICDs) internationally, I was representing a European line that was already big in South America and it still was on the mission to grow bigger. In the cases when you are already important in a market, you compete mostly against your own company and results, to “grow the pie” and not only to “get a bigger piece of the pie,” and for doing this some adaptation to the market is necessary.
+
+The question is: How do you adapt a highly technical product to a market? And the answer is: through cautious observation, listening to your customer, and an open mind from your manufacturer.
+
+In our case, some of the most advanced features like the “daily automatic follow-ups” (capture, sensing, impedance) were reserved for only a few of the most expensive devices: the top-of-the-line dual chamber ones. That was because in the European and US markets around 90% of the devices sold were dual chamber. However, in South America 70% to 80% of the new devices sold were single chamber devices. 
+
+Therefore, my idea was that the manufacturer in their NEXT generation of devices would allow at least one family of single chamber devices to offer “daily automatic follow-ups.” A change like this takes some time in this industry, but fortunately the manufacturer was responsive. Once we made the request, met with the top-level people in our region and then pitched our need to the top executives of the company. The idea for gaining market share was approved and it just needed to be implemented, which would take as a minimum eighteen months.
+
+In the meantime, we started working with our customers. South American Doctors -like every customer- want to feel that they are heard, so we made a very public survey in our whole market asking them which features they would want most for their market. As we had projected, “daily automatic follow-ups” won as the most needed upgrade with 90% of the votes, something we had already anticipated. We already knew it was approved and would arrive in one and a half years, but it still took us several months of work to do that. After six months we publicly announced that the change our Doctors requested had been approved and the new models would come to us in one more year.
+
+We created an anticipation and a desire for these new devices to arrive to our territories. We knew that it would take another twelve months for us to have the product at the hospitals so we created a whole campaign around it, with an important launch meeting including the best Doctors of our market attending this big event. The way we marketed it: this was not something that the manufacturer did for us, it was “SOMETHING WE ACHIEVED TOGETHER.”
+
+At that moment our market share was 35% percent (the highest one between the competitors) and after this we achieved peaks of 50% for single chamber devices. Our manufacturer made several million dollars by getting sales of these devices in the whole region of South America. All these thanks to our request for different features -which already existed in other versions- but applied to our market’s main products. Our own distributor company also took advantage of this in the territories we served.
+
+So, this is another example about the market expansion, business development, and commercial strategy side of an important business deal that I have worked on. Sometimes these opportunities are right in front of your eyes but you may ignore them if you are not alert. This is why it is important to have that extra knowledge, instinct, and talent, so that you can work to develop The Art of “Seeing”.
+
+* If you enjoyed this article, please share it/ like it /follow me on LinkedIn. You can comment down here or message me with any thoughts.
+
+LinkedIn Example 2:
+The Art of “Seeing” – Chapter 2
+Tamer Flores, Maestro of Innovation-Expansion Orchestra
+Tamer Flores, Maestro of Innovation-Expansion Orchestra
+Fractional Executive | $500M+ Revenue Growth 📈 | AI Entrepreneur & Investor Matching Expert | Global Expansion & Softlanding 🌍 | Driving Innovation | Cost-Effective, Scalable Solutions | BETTER-SIMPLE-DIFFERENT
+
+
+November 10, 2020
+By Tamer Flores, CEO and Strategy Specialist
+
+Have you ever “SEEN” the opportunity to get ahead in your market with enough time to build a campaign and really take advantage of it? 
+
+With the right Technical & Commercial knowledge you just might have the chance to do that, and this is one time when I seized such opportunity.
+
+THE CASE OF THE “PREDICTION OF FUTURE MEDICAL DEVICE FAILURES”:
+
+When I was working as CEO of a company distributing Pacemakers and Implantable Cardioverter Defibrillators (ICDs) internationally, one day the VP of International Sales from my partner company -the manufacturer- called me to ask for my opinion on the following issue:
+
+Some pacemakers from a competitor were failing by switching from a programable rate of 60 beats per minute (bpm) to 100 bpm without any external intervention or programming.
+
+I always put a big effort in knowing as much as possible of the technical part of our products’ and the competitors’, and that’s why my partner called me even if I was not a direct employee from their company. They respected my opinion because of my deep knowledge of internal components and field applications of the devices. I knew that this type of failure was due to a component called “magnetic switch” or “reed switch” that was getting stuck in an “ON” position making the pacemakers go from whatever it’s programmed frequency was to a fixed frequency of 100 bpm.
+
+I told the VP: “This is not good for them but in 6 months it’s going to get a lot worse”. “Why” the VP asked, and I proceeded to explain him the technical, marketing and business reasons why this had the potential to become a very big problem for our competitor’s products, company, brand, and even stock price:
+
+1st: TECHNICAL REASONS
+
+1.     For the pacemakers to go from 60 bpm to exactly 100 bpm, that means that a component called magnetic switch (reed switch) is failing, it’s getting stuck in the ON position.
+
+2.     The same component is used in ICDs (Implantable Cardioverter Defibrillators). However, in ICDs the device response when the reed switch gets stuck is different: it will INHIBIT THERAPY, which means that the device WILL NOT shock a patient when is needed.
+
+3.     This will create a much worse outcome for this company’s devices in its Cardiac Rhythm Management (CRM) division.
+
+2nd: MARKETING REASONS
+
+ 4.     I said: “I believe that if they DON’T SEE this issue and fix it before it happens, it will start showing in about 6 months from the pacemakers’ initial failures”. This will be a marketing disaster for them.
+
+5.     We decided together to start a GLOBAL marketing campaign saying that our ICDs were the most reliable ones in the world, since we had the only ICD brand that had never had a recall in the whole history of these devices.
+
+3rd: BUSINESS REASONS
+
+6.     The competitor’s main marketing message had always been that their BRAND was the most technologically advanced one of them all. If this happens, they will have to re-brand and re-market themselves starting both processes all over again.
+
+7.     The way this advanced medical device market works, a catastrophic failure will significantly reduce the stock price of such company, and it will take years to recover as it has happened before.
+
+So, due to my technical knowledge and predictions my partner started the planned GLOBAL marketing campaign, and 6 months after that, exactly as I predicted the competitor’s ICDs showed failures because they hadn’t recalled those units on time. They DIDN’T SEE the issue before it showed up in the field and didn’t take the appropriate corrective action. Therefore, their pacemakers and their ICDs both lost their customer’s trust, and they also lost their main marketing and branding that they had been working on for years. Their stock price plummeted to almost half of what it was before the issue, and it took several years for it to recover.
+
+My partner company though made several hundred million dollars by taking over sales of these devices all over the world thanks to my prediction. My company also took advantage of it in our territories.
+
+This is an example in the strategy, commercial and business development side of business that happens every day. These kinds of circumstances are many times right in front of your eyes but you may ignore them if you are not alert. This is why it is important to have that extra instinct and talent, so that you can work to develop The Art of “Seeing”.
+
+* If you enjoyed this, share and like it. You can comment here or message me with any thoughts.
+
+
+LinkedIn Example 3
+The Art of “Seeing” – Chapter 1
+Tamer Flores, Maestro of Innovation-Expansion Orchestra
+Tamer Flores, Maestro of Innovation-Expansion Orchestra
+Fractional Executive | $500M+ Revenue Growth 📈 | AI Entrepreneur & Investor Matching Expert | Global Expansion & Softlanding 🌍 | Driving Innovation | Cost-Effective, Scalable Solutions | BETTER-SIMPLE-DIFFERENT
+
+
+October 26, 2020
+By Tamer Flores, CEO and Strategy Specialist
+
+Have you ever been in a situation where you didn’t know that you had a rising issue right in front of you?
+
+What happens when you “see” something but you don’t acknowledge the problem and because of that, you don’t do anything to fix it? Many times, an outsider will say “but that was obvious”, or even think that it was “easy to solve”. It’s always easier to be the General after the battle.
+
+However, you will never fix the dilemma if you don’t “see” it, internalize it, and realize that you have a real problem in front of your eyes. It is in these situations that you need experience, observation, instinct, acknowledgment of threats, and yes, also some innate talent.
+
+THE CASE OF THE “PERMISSIVE” TESTERS:
+
+Early in my career I was a Manufacturing Engineer in a Pacemaker/ICD plant. Some Integrated Circuit modules for Telemetry and Therapy failed every day, and the procedure called to send them to be retested without any re-work. Some of them passed the re-test and continued on production to the hybrid steps, and we never saw them back. Meanwhile, some of them failed again and came back for re-work one more time. That’s life! Some will pass and some will fail again. Nothing harmful about it, right?
+
+WRONG!
+
+1.     SEEING: The procedure was to send them back to be re-tested. Some failed again, some didn’t.
+
+2.     INSTINCT: Why would many pass on re-test and some fail again?
+
+3.     INVESTIGATING: The parts that failed came from Testers 3 and 7 out of seven machines. Where did the repeating failing units come from? Testers 3 and 7 again.
+
+4.     WORK 1: Informed Test Engineering to solve the discrepancies. They did everything they could but nothing changed.
+
+5.     WORK 2: Informed the Tester Machine’s manufacturer. Their engineers came and tried to “fix” the discrepancy. They couldn’t.
+
+6.     ANALYSIS 1: Ok, so some of the units that failed in those two Testers will pass if we send them to re-test in one of the other five machines. Nothing too problematic, right?
+
+WRONG AGAIN: SEEING THE DANGER!
+
+ 7.     ANALYSIS 2: What if the Testers that are passing the units are the ones giving wrong results? Wouldn’t we be passing “bad” units every day? Wouldn’t we be legally liable for that? THAT’S THE REAL DANGER.
+
+8.     SOLUTION: With the complete Manufacturing Engineering and Advanced Manufacturing Engineering department teams we then decided to write a “Philosophy of Testing” document, which described how any passing units from any of the Testers were units in perfect condition for continuing through production, and we backed it up with data and explanations about the Tester’s variability to demonstrate why it was the correct decision.
+
+This is an example from early in my career when I worked on the technical side. However, in the strategy, commercial and business development side of business I have examples of similar situations that happen every day, which I will write about periodically. These kinds of circumstances are many times right in front of your eyes but you may ignore them if you are not alert. This is why it is important to have that extra instinct and talent, so that you can work to develop The Art of “Seeing”.
+
+* If you enjoyed this share it/ like it. You can comment here or message me with any thoughts.
+Additional Writing Sample:
+What does a Chief Innovation Officer do?
+
+Bizdeglo - Business Development Global Consulting
+220 followers
+
+
+February 8, 2023
+Chief Innovation Officer: Driving Change in Today's Business Landscape
+
+In today's fast-paced and ever-changing business landscape, innovation is key to staying ahead of the competition. Companies are constantly searching for ways to improve their products, services, and operations, and that's where the Chief Innovation Officer (CIO) comes in.
+
+As the name suggests, the CIO is responsible for leading innovation within an organization. They work with teams across the company to identify opportunities for growth and development, and then create and implement strategies to bring these ideas to life.
+
+The CIO plays a crucial role in shaping a company's culture and ensuring that it remains open to new ideas and technologies. They also work closely with senior leaders to ensure that innovation is integrated into the company's overall strategy and that resources are allocated to support new initiatives.
+
+In order to be successful, the CIO must have a clear understanding of the company's products, new technologies and new markets, as well as a strong ability to evaluate and execute on new ideas. They must also be able to build strong relationships with internal teams and external partners, and be able to effectively communicate the benefits of innovation to stakeholders.
+
+The role of the CIO has become increasingly important in recent years, as companies look for ways to stay ahead of the curve and maintain their competitive edge. From developing new products and services to improving internal processes and systems, the CIO is at the forefront of driving change within an organization.
+
+In conclusion, the Chief Innovation Officer plays a vital role in ensuring that a company remains at the cutting edge of its industry. By leading innovation and fostering a culture of continuous improvement, the CIO helps to ensure that a company remains relevant and competitive in today's rapidly evolving business landscape.
+
+
+output example: 
+ 1. Structure
+                - Posts typically start with a title, often a question, sometimes followed by a subtitle or initial statement introducing the theme.
+                - Paragraphs vary in length, including both short 1-3 liners and longer narrative blocks. Blank lines are consistently used between paragraphs for visual separation.
+                - Numbered lists are used occasionally within the text to break down processes or reasons, sometimes with bolded/ALL CAPS headings for each item (e.g., 1. SEEING:, 2. INSTINCT:).
+                - Flow is maintained through storytelling narrative, logical progression, and use of transition phrases like "When I was working as...", "In our case,", "Therefore,", "In the meantime,", "So,", "However,", "In conclusion,".
+                - Storytelling posts usually end with a reflective summary linking back to the core concept ("The Art of 'Seeing'"), followed by explicit engagement prompts. Informative posts end with a concluding summary.
+
+                2. Tone & Voice
+                - Tone is professional, confident, and instructional, often adopting a reflective or cautionary stance when sharing anecdotes. The informational post is more objective and authoritative.
+                - Voice uses a mix of first-person ("I", "my", "we") for personal stories and third-person ("The CIO", "they") for general definitions or descriptions. Direct address ("you") is used to engage the reader, especially in introductions.
+                - Contractions are used frequently in the storytelling posts ("it's", "didn't", "wasn't") but less so in the more formal informational post.
+                - The overall vibe is calm, insightful, and educational, presenting complex professional experiences or roles in a structured, understandable way.
+                - Rapport is built through sharing detailed professional anecdotes and drawing universal lessons from them.
+
+                3. Common Expressions
+                - Recurring phrases include the series title "The Art of “Seeing”" and variations of the introductory question "Have you ever “SEEN” the opportunity...". Phrases emphasizing key concepts often appear within quotes ("SEEING", "magnetic switch", "WRONG!").
+                - Buzzwords include industry-specific jargon (e.g., "Pacemakers", "ICDs", "magnetic switch", "Chief Innovation Officer", "innovation", "business landscape") as well as broader business terms like "strategy", "commercial", "business development", "market share", "global expansion".
+                - No emojis are used within the body text of the sample posts. Emojis appear in the profile header metadata (📈, 🌍).
+                - Hashtags are not used in the sample posts.
+                - Calls-to-action are explicit at the end of storytelling posts ("share it/ like it /follow me on LinkedIn", "comment down here or message me"). The informational post has no explicit CTAs.
+
+                4. Formatting & Engagement
+                - ALL CAPS are used frequently for section titles (e.g., "THE CASE OF..."), for emphasis on specific words ("NEXT", "ALL", "DON’T SEE", "GLOBAL", "WRONG!"), and sometimes for subheadings within lists (e.g., "SEEING:"). Quotes are used around specific words or phrases for emphasis or to denote concepts.
+                - Text is broken up very frequently with blank line breaks between almost every paragraph, creating a highly skimmable format.
+                - Posts often start with a rhetorical question to hook the reader and conclude storytelling posts with direct prompts for sharing, liking, following, or commenting/messaging.
+                - Social cues include referring to professional roles and relationships (CEO, VP, Doctors, Manufacturer) within the narrative context. No follower milestones or direct shoutouts to individuals within the post text.
+                - The formatting, with generous use of line breaks and clear paragraph separation, is highly visually skimmable, especially on mobile devices.
+
+
+
+once the wrapper content has been generated, the field inputs, and generated wrapper elements should be stored in the database.
+
+this creates the user profile,
+
+
+once a user profile is created, we need to start user outreach, 
+
+first we have the user discribe thier target audience, and campaign goal.
+
+we pass the zod schema for a linkedin search to the llm along with a wrapper that indicates purpose,
+
+the llm should then reccommend sn search parameters, the user should then be showen the recommended form and be able to make edits, 
+
+the user can retreive a search sample with the form, if the user decides to confirm that form it is saved in the db.
+
+the user then can create a automated sn campaign were the worker performs the search => the search results are sent to the llm => the llm returns any relevent profiles based on the aformentioned description of target audience
+
+the worker then takes the list of accounts and searches for posts https://developer.unipile.com/reference/linkedincontroller_search by the user then the list of posts should be passed to the llm to identify the best targets for engagement.
+then for each post in the array the post is sent to the llm with the voice and background wrapper, as well as the goal of the comment, the llm should generate a comment in the voice of the user mimicing their voice according to the samples and should discreatly draw conversation towards the described goal.
+then once the comment has been made the worker should use the cursor (which should returned to untill the list is exhosted then the next one should be called, this will require 2 cursors to be saved, the current one in use and the next one for use for when the old cursor is exhosted)
+the comments must be as human like as possible, there must be followup if a user comments on the comment, look into unipiles documetnation to find if there is a websocket, or if we will need to query linkedin https://developer.unipile.com/docs/getting-started, comment api: https://developer.unipile.com/reference/postscontroller_sendcomment, reaction api: https://developer.unipile.com/reference/postscontroller_addpostreaction
+
+we need to then followup with a connection request to the user we commented on if that user engages with us positivly, comment should be sent to llm contained in a wrapper indicating intent.
+if the response is positive then a connection request can be sent if the connection request is accepted we should send a follow up message from the llm with the prompt being a wrapper containing the user profile, client voice summary, the commented on post, our comment and thier response this should be used to have a conversation that should lead to an in person video call and a summary of all interactions between the worker and the lead should be sent to the client before the video chat, order of operations should mimic human behavior in line with the existing system, 

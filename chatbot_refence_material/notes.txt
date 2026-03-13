@@ -1,0 +1,174 @@
+we need to handle: 
+
+prompt construction
+
+model selection
+
+safety filtering
+
+usage limits
+
+subscription checks
+
+error handling
+
+3. Their wrapper is catching upstream errors and returning generic ones
+You saw:
+
+Code
+{ "error": "External API error", "status": 500 }
+This means:
+
+They’re using a try/catch around the model call
+
+They’re not exposing the provider’s raw error
+
+They’re returning a sanitized JSON error
+
+This is a common SaaS pattern to avoid leaking:
+
+model names
+
+API keys
+
+provider error messages
+
+rate limit details
+
+You’ll want something similar.
+
+4. Their wrapper is injecting user profile data into the prompt
+Your payload includes:
+
+content_goal
+
+value_proposition
+
+main_topics
+
+desired_outcome
+
+active_offer
+
+This means the wrapper is doing:
+
+prompt templating
+
+context injection
+
+persona conditioning
+
+voice modeling
+
+This is the heart of their “write in your voice” feature.
+
+5. Their wrapper is likely doing a two‑stage prompt
+Based on the fields:
+
+content_goal
+
+platform
+
+value_proposition
+
+main_topics
+
+This is almost certainly a structured prompt that looks like:
+
+System prompt: “You are a LinkedIn content coach…”
+
+Context block: user profile, goals, topics
+
+Instruction block: “Generate a post about X”
+
+User message: the topic
+
+This is the standard pattern for content‑generation SaaS.
+
+What this reveals about their backend architecture
+Here’s the likely structure of their Edge Function:
+
+Code
+functions/
+  ai-coaching/
+    index.ts
+Inside that file, something like:
+
+ts
+import { OpenAI } from "openai";
+
+const client = new OpenAI({ apiKey: Deno.env.get("OPENAI_KEY") });
+
+export default async (req) => {
+  const body = await req.json();
+
+  const prompt = buildPrompt(body);
+
+  try {
+    const response = await client.chat.completions.create({
+      model: "gpt-4o" or similar,
+      messages: prompt,
+      temperature: 0.7,
+    });
+
+    return new Response(JSON.stringify({ content: response.choices[0].message.content }));
+  } catch (err) {
+    return new Response(JSON.stringify({ error: "External API error", status: 500 }), { status: 500 });
+  }
+};
+This matches the behavior you’re seeing:
+
+OpenAI‑style messages
+
+Sanitized error
+
+Supabase Edge Function
+
+JSON in/out
+
+No provider details exposed
+
+How the Edge Function authenticates the user
+Your logs show:
+
+Code
+Authorization: Bearer <access_token>
+apikey: <anon key>
+This means:
+
+The Edge Function verifies the JWT
+
+Extracts the user ID
+
+Fetches subscription + usage
+
+Validates the user can generate a post
+
+Only then calls the model
+
+This is the standard Supabase pattern.
+
+If you want, I can help you design your own wrapper
+I can walk you through:
+
+A clean Supabase Edge Function template
+
+A robust prompt‑building pipeline
+
+A safe error‑handling layer
+
+A usage‑tracking system
+
+A subscription‑gated AI endpoint
+
+A multi‑model architecture (OpenAI + Groq + Anthropic)
+
+A voice‑modeling system like theirs
+
+A content‑goal conditioning system
+
+A scalable prompt‑templating engine
+
+Just tell me which part you want to build first.
+
+

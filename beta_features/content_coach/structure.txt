@@ -1,0 +1,33 @@
+beta_features/content_coach/
+├── README.md                              — Infrastructure requirements & directory map
+├── llm/                                   — LLM prompt wrapper modules
+│   ├── index.js                           — Central exports
+│   ├── profileAnalyzer.js                 — Brand profile → style + background summaries
+│   ├── searchRecommender.js               — Audience desc → SN search params
+│   ├── profileFilter.js                   — Search results → relevant profiles
+│   ├── postAnalyzer.js                    — Posts → engagement targets
+│   ├── commentGenerator.js                — Post → voice-matched comment
+│   ├── sentimentAnalyzer.js               — Reply → sentiment + action
+│   └── conversationManager.js             — Follow-up messages + interaction summaries
+├── fetch_requests/                        — Unipile API call layer
+│   ├── searchPosts.js                     — LinkedIn post search
+│   ├── sendComment.js                     — Post comment on LinkedIn post
+│   ├── addReaction.js                     — Add reaction to post
+│   └── getCommentReplies.js               — Poll for comment replies
+├── jobHandlers/                           — Business logic orchestration
+│   ├── engagementCampaign.js              — Main pipeline: search → filter → comment
+│   ├── commentOnPost.js                   — Single comment operation
+│   ├── monitorEngagement.js               — Reply monitoring & sentiment analysis
+│   ├── followUpConnection.js              — Connection request + conversation + summary
+│   └── jobUtilities/
+│       ├── cursorManager.js               — Dual cursor pagination management
+│       └── engagementTracker.js           — Engagement state machine & dedup
+├── taskExecutors/                         — Worker thread entry points
+│   ├── index.js                           — Registry (4 task types)
+│   ├── engagementCampaignExecutor.js
+│   ├── commentOnPostExecutor.js
+│   ├── monitorEngagementExecutor.js
+│   └── followUpConnectionExecutor.js
+└── database/                              — Data persistence
+    ├── queries.js                         — SQLite table init + CRUD for tracking
+    └── schema_reference.md                — Proposed Prisma models for production

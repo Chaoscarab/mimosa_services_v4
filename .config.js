@@ -92,13 +92,19 @@ aws: {
 
 tranch: {
     startTime: "08:00",
-    startRange: 30,
+    endTime: "19:00",
+    startRange: 75, // wider variance: ±75 min window around startTime
     maxCount: 5,
     maxLength: 150, //minutes
     sleepLengthMin:  60 * 60 * 1000, //milliseconds
     sleepLengthMax: 180 * 60 * 1000, //milliseconds
     shortSleepLengthMin: 1 * 60 * 1000, //milliseconds
     shortSleepLengthMax: 5 * 60 * 1000, //milliseconds
+    weekendChance: 0.08, // 8% chance of light Saturday session
+    weekendMaxPercent: 0.15, // use at most 15% of daily limit on weekends
+    fridayMaxMultiplier: 1.5, // cap Friday catch-up at 1.5x daily limit
+    earlyExitThreshold: 0.80, // consider early exit after 80% of tranch done
+    earlyExitChance: 0.12, // 12% chance of ending tranch early once threshold reached
 },
 
 unipile: {

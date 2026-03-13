@@ -50,6 +50,22 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
         }
 
         if(dayOfWeek > 5){ 
+            // Saturday (6): small chance of a light session
+            if (dayOfWeek === 6 && Math.random() < (config.tranch.weekendChance || 0.08)) {
+                const weekendMax = Math.ceil(usage.limit_day * (config.tranch.weekendMaxPercent || 0.15));
+                const weekendCalls = Math.max(1, Math.floor(Math.random() * weekendMax) + 1);
+                this.logger.info(`Saturday light session: scheduling ${weekendCalls} calls (max ${weekendMax})`);
+                // Fall through to normal scheduling with reduced quota
+                // We'll use weekendCalls as both min and max
+                let callsArr = [[{type: apiID, calls: weekendCalls}]];
+                
+                if(this.testId && config.dev.timeOutOverride){
+                    callsArr.push([{type: "test_run_done", calls: 1}]);
+                }
+                
+                return {callsArr: callsArr, totalCalls: weekendCalls, totalTranches: 1};
+            }
+            
             this.logger.info(`Weekend day ${dayOfWeek} - no tasks scheduled`);
             
             let callsArr = [];
@@ -115,11 +131,12 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
             }
         }
         
-        // Special case: Friday - use all remaining quota
+        // Special case: Friday - catch up but cap at fridayMaxMultiplier × daily limit
         if (dayOfWeek === 5 && remainingWeeklyQuota > 0) {
             skipChance = 0; // Never skip Friday
-            todaysMinimum = todaysMax; // Use all available quota
-            this.logger.info(`Friday - setting minimum to max: ${todaysMax}`);
+            const fridayCap = Math.ceil(usage.limit_day * (config.tranch.fridayMaxMultiplier || 1.5));
+            todaysMinimum = Math.min(todaysMax, fridayCap);
+            this.logger.info(`Friday - capped minimum at ${todaysMinimum} (cap: ${fridayCap}, max: ${todaysMax})`);
         }
 
         let randomNum = Math.random();
@@ -155,10 +172,38 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
         let callsScheduled = 0;
         let tranchesScheduled = 0;
         
-        const tranchesAlloted = Math.min(
+        let tranchesAlloted = Math.min(
             config.tranch.maxCount,
             Math.max(minTranches, Math.floor(Math.random() * (maxTranches - minTranches + 1)) + minTranches)
         );
+
+        // End-time boundary: reduce tranches if they'd run past endTime
+        if (config.tranch.endTime) {
+            const timezone = process.env.DAILY_PROCESS_TIMEZONE || 'America/New_York';
+            const now = new Date();
+            const localTimeString = now.toLocaleString('en-US', { timeZone: timezone, hour12: false, hour: '2-digit', minute: '2-digit' });
+            const [currentHour, currentMinute] = localTimeString.split(':').map(Number);
+            const [endHour, endMinute] = config.tranch.endTime.split(':').map(Number);
+            
+            const currentTimeMinutes = currentHour * 60 + currentMinute;
+            const endTimeMinutes = endHour * 60 + endMinute;
+            const remainingMinutes = endTimeMinutes - currentTimeMinutes;
+            
+            if (remainingMinutes <= 0) {
+                this.logger.info(`Past end time ${config.tranch.endTime} (${timezone}) - no tasks scheduled`);
+                return {callsArr: [], totalCalls: 0, totalTranches: 0};
+            }
+            
+            // Estimate time per tranch: maxLength + average inter-tranch sleep
+            const avgSleepMinutes = ((config.tranch.sleepLengthMin + config.tranch.sleepLengthMax) / 2) / 60000;
+            const timePerTranch = config.tranch.maxLength + avgSleepMinutes;
+            const maxFittingTranches = Math.max(1, Math.floor(remainingMinutes / timePerTranch));
+            
+            if (maxFittingTranches < tranchesAlloted) {
+                this.logger.info(`End-time boundary: reducing tranches from ${tranchesAlloted} to ${maxFittingTranches} to finish before ${config.tranch.endTime}`);
+                tranchesAlloted = maxFittingTranches;
+            }
+        }
 
         this.logger.info(`Tranches: alloted=${tranchesAlloted}, min=${minTranches}, max=${maxTranches}, callsScheduledForDay=${callsScheduledForDay}`);
 
