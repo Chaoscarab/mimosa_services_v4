@@ -926,6 +926,13 @@ function initializeSocketIO(server, customLogger) {
     // Runs directly in the socket process (no worker queue) since it only
     // calls the Anthropic LLM and doesn't touch Unipile / LinkedIn APIs.
     const handleGenerateVoiceSummary = async (input = {}) => {
+      socketLogger.info('handleGenerateVoiceSummary ENTERED', {
+        userId: socket.userId,
+        inputKeys: Object.keys(input || {}),
+        hasTextSample1: !!input?.textSample1,
+        hasUuid: !!input?.uuid,
+        mediaAccountId: input?.mediaAccountId
+      });
       try {
         const normalized = normalizeWorkerEnvelope(input, 'generate_voice_summary');
         const payload = {
@@ -1036,6 +1043,15 @@ function initializeSocketIO(server, customLogger) {
     socket.on('connection_request', handleConnectionRequest);
 
     socket.on('action:submit', async (payload = {}) => {
+      socketLogger.info('action:submit received', {
+        userId: socket.userId,
+        socketId: socket.id,
+        payloadType: payload?.type,
+        hasData: !!payload?.data,
+        mediaAccountId: payload?.mediaAccountId,
+        dataKeys: payload?.data ? Object.keys(payload.data) : []
+      });
+
       const normalized = normalizeWorkerEnvelope(payload);
       const actionType = normalized.type;
       const actionPayload = {
