@@ -41,6 +41,7 @@ function bindJobHandlers(worker) {
     worker.createLNPost = createLNPost.bind(worker);
     worker.sendLNInvites = sendLNInvites.bind(worker);
     worker.sendLISNInvites = require('./utilities/jobHandlers/sendLISNInvites').sendLISNInvites.bind(worker);
+    worker.cleanOldInvites = require('./utilities/jobHandlers/cleanOldInvites').cleanOldInvites.bind(worker);
     worker.inviteTest = inviteTest.bind(worker);
     worker.sleep = sleep.bind(worker);
     worker.wakeup = wakeup.bind(worker);
@@ -106,6 +107,7 @@ function initializeWorkerMethods(worker) {
             'createLNPost',
             'sendLNInvites',
             'sendLISNInvites',
+            'cleanOldInvites',
             'inviteTest',
             'sleep',
             'wakeup',

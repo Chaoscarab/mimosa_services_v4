@@ -170,6 +170,21 @@ async function getScheduledTasks() {
             }
        }
 
+       // Schedule invite cleanup to cancel old pending invitations
+       // This runs once per day regardless of active campaigns, with a random number of cancellations to spread cleanup over the week
+       {
+            let cleanupApi = apis.filter(api => api.api_label === "LINKEDIN_SALES_NAVIGATOR_MESSAGE")[0];
+            if(cleanupApi){
+                let cleanupApiCheck = remainingCheck(cleanupApi);
+                if(cleanupApiCheck.canCall){
+                    // Random 1-5 cancellations per run, spreading cleanup across the week
+                    const cleanupCalls = Math.floor(Math.random() * 5) + 1;
+                    this.impromptuTasks.push({ type: "INVITE_CLEANUP", calls: cleanupCalls });
+                    this.logger.info(`Added invite cleanup to impromptu tasks (${cleanupCalls} cancellations this run)`);
+                }
+            }
+       }
+
        // Add posts to timeBoundTasks instead of task schedule
        if(scheduledPosts.rowCount > 0){
             let api = apis.filter(api => api.api_label === "LINKEDIN_CREATE_POST")[0];

@@ -19,6 +19,7 @@ const testTask = require('./testTask');
 const testRunDone = require('./testRunDone');
 const generateVoiceSummary = require('./generateVoiceSummary');
 const generateComment = require('./generateComment');
+const inviteCleanup = require('./inviteCleanup');
 
 /**
  * Task executor registry
@@ -42,7 +43,8 @@ const taskExecutors = {
     'long_sleep': sleep,
     'test_task': testTask,
     'generate_voice_summary': generateVoiceSummary,
-    'GENERATE_COMMENT': generateComment
+    'GENERATE_COMMENT': generateComment,
+    'INVITE_CLEANUP': inviteCleanup
 };
 
 /**
