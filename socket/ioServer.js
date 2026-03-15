@@ -927,7 +927,13 @@ function initializeSocketIO(server, customLogger) {
           mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
         };
 
-        const { uuid, workspaceId, userId, mediaAccountId, textSample1, textSample2, textSample3 } = payload;
+        const {
+          uuid, workspaceId, mediaAccountId,
+          textSample1, textSample2, textSample3,
+          role, targetAudience, goals, achievements,
+          articleSample, conversationSample
+        } = payload;
+        const userId = payload.userId || socket.userId;
 
         if (!uuid || !workspaceId || !userId || !mediaAccountId) {
           emitWorkerEvent('voice_summary_response', mediaAccountId || socket.userId, {
@@ -978,7 +984,13 @@ function initializeSocketIO(server, customLogger) {
           mediaAccountId,
           textSample1,
           textSample2,
-          textSample3
+          textSample3,
+          role,
+          targetAudience,
+          goals,
+          achievements,
+          articleSample,
+          conversationSample
         });
 
         if (!result.success) {
