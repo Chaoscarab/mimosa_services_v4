@@ -8,8 +8,19 @@ const { rawQuery } = require('../utilities/database/postgres/queries/CorePgCRUD'
 const Anthropic = require('@anthropic-ai/sdk');
 const { analyzeProfile } = require('../beta_features/content_coach/llm/profileAnalyzer');
 
-// Shared Anthropic client for direct LLM calls (voice summary, etc.)
-const anthropicClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY || '' });
+// Lazy-initialized Anthropic client — deferred until first use so env vars
+// are guaranteed to be loaded by the config system.
+let _anthropicClient = null;
+function getAnthropicClient() {
+  if (!_anthropicClient) {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) {
+      throw new Error('ANTHROPIC_API_KEY environment variable is not set');
+    }
+    _anthropicClient = new Anthropic({ apiKey });
+  }
+  return _anthropicClient;
+}
 
 // Production constants
 const SOCKET_TIMEOUT = 30000; // 30 seconds
@@ -1004,7 +1015,7 @@ function initializeSocketIO(server, customLogger) {
         };
 
         const result = await analyzeProfile(
-          anthropicClient,
+          getAnthropicClient(),
           professionalInfo,
           writingSamples,
           socketLogger
