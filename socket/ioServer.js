@@ -5,6 +5,11 @@ const WorkerManager = require('../worker_classes/workerManager');
 const { AppLogger } = require('../utilities/winston/winston');
 const shutdownState = require('../utilities/shutdown');
 const { rawQuery } = require('../utilities/database/postgres/queries/CorePgCRUD');
+const Anthropic = require('@anthropic-ai/sdk');
+const { analyzeProfile } = require('../beta_features/content_coach/llm/profileAnalyzer');
+
+// Shared Anthropic client for direct LLM calls (voice summary, etc.)
+const anthropicClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY || '' });
 
 // Production constants
 const SOCKET_TIMEOUT = 30000; // 30 seconds
@@ -918,6 +923,8 @@ function initializeSocketIO(server, customLogger) {
     };
 
     // ── Voice Summary Generation Handler ────────────────────────────────────
+    // Runs directly in the socket process (no worker queue) since it only
+    // calls the Anthropic LLM and doesn't touch Unipile / LinkedIn APIs.
     const handleGenerateVoiceSummary = async (input = {}) => {
       try {
         const normalized = normalizeWorkerEnvelope(input, 'generate_voice_summary');
@@ -933,13 +940,12 @@ function initializeSocketIO(server, customLogger) {
           role, targetAudience, goals, achievements,
           articleSample, conversationSample
         } = payload;
-        const userId = payload.userId || socket.userId;
 
-        if (!uuid || !workspaceId || !userId || !mediaAccountId) {
+        if (!uuid || !workspaceId || !mediaAccountId) {
           emitWorkerEvent('voice_summary_response', mediaAccountId || socket.userId, {
             uuid: uuid || 'unknown',
             status: 'error',
-            message: 'Missing required fields (uuid, workspaceId, userId, mediaAccountId)'
+            message: 'Missing required fields (uuid, workspaceId, mediaAccountId)'
           });
           return;
         }
@@ -967,49 +973,50 @@ function initializeSocketIO(server, customLogger) {
           return;
         }
 
-        socketLogger.info('Voice summary generation request received', {
+        socketLogger.info('Voice summary generation request received (direct LLM)', {
           userId: socket.userId,
           socketId: socket.id,
           uuid,
           mediaAccountId
         });
 
+        // Emit processing status immediately
         emitWorkerEvent('voice_summary_response', mediaAccountId, {
           uuid,
           status: 'processing'
         });
 
-        const result = await manager.addTask(uuid, 'generate_voice_summary', workspaceId, {
-          userId,
-          mediaAccountId,
-          textSample1,
-          textSample2,
-          textSample3,
-          role,
-          targetAudience,
-          goals,
-          achievements,
-          articleSample,
-          conversationSample
-        });
+        // Call profileAnalyzer directly — no worker queue needed
+        const professionalInfo = { role, targetAudience, goals, achievements };
+        const writingSamples = {
+          linkedinPost1: textSample1,
+          linkedinPost2: textSample2,
+          linkedinPost3: textSample3,
+          articleSample: articleSample || '',
+          conversationSamples: conversationSample || ''
+        };
 
-        if (!result.success) {
-          socketLogger.error('Failed to post voice summary task to worker', {
-            userId: socket.userId,
+        const result = await analyzeProfile(
+          anthropicClient,
+          professionalInfo,
+          writingSamples,
+          socketLogger
+        );
+
+        if (result.success) {
+          socketLogger.info('Brand profile generated successfully (direct LLM)', { uuid, mediaAccountId });
+          emitWorkerEvent('voice_summary_response', mediaAccountId, {
             uuid,
-            error: result.error
+            status: 'success',
+            summary: result.styleSummary,
+            backgroundSummary: result.backgroundSummary
           });
-
+        } else {
+          socketLogger.error('Brand profile generation failed', { uuid, error: result.error });
           emitWorkerEvent('voice_summary_response', mediaAccountId, {
             uuid,
             status: 'error',
-            message: result.error || 'Failed to post task to worker'
-          });
-        } else {
-          socketLogger.info('Voice summary task posted to worker successfully', {
-            userId: socket.userId,
-            uuid,
-            taskId: result.taskId
+            message: result.error || 'Failed to generate brand profile'
           });
         }
       } catch (error) {
