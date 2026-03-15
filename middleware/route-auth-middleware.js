@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const config = require('@config');
 const { AppLogger } = require('../utilities/winston/winston');
+const { rawQuery } = require('../utilities/database/postgres/queries/CorePgCRUD');
 
 const JWT_SECRET = config.jwt?.secret || process.env.JWT_SECRET;
 const JWT_ISSUER = config.jwt?.issuer || 'mimosa-services';
@@ -26,7 +27,7 @@ class RouteAuthError extends Error {
   }
 }
 
-function authenticateFetchRequest(req, res, next) {
+async function authenticateFetchRequest(req, res, next) {
   // Skip authentication for OPTIONS preflight requests
   if (req.method === 'OPTIONS') {
     return next();
@@ -73,15 +74,32 @@ function authenticateFetchRequest(req, res, next) {
     if (!decoded.userId) {
       throw new RouteAuthError('Missing user ID in token', 'INVALID_TOKEN');
     }
-    
-    if (!decoded.workspaceId) {
-      throw new RouteAuthError('Missing workspace ID in token', 'INVALID_TOKEN');
+
+    // Resolve workspaceId: prefer token, fall back to X-Workspace-Id header
+    let workspaceId = decoded.workspaceId || req.workspaceId || req.headers['x-workspace-id'];
+
+    if (!workspaceId || workspaceId === 'default-workspace') {
+      throw new RouteAuthError('Missing workspace ID', 'INVALID_TOKEN');
     }
 
-    // Attach user info to the request object (matching your JWT structure)
+    // Verify user has access to this workspace (owner or member)
+    const accessQuery = {
+      text: `SELECT w.id FROM "Workspace" w
+             LEFT JOIN "_WorkspaceUsers" wu ON wu."B" = w.id AND wu."A" = $1
+             WHERE w.id = $2 AND (w."ownerId" = $1 OR wu."A" IS NOT NULL)
+             LIMIT 1`,
+      values: [decoded.userId, workspaceId]
+    };
+    const accessResult = await rawQuery(accessQuery, authLogger);
+
+    if (!accessResult?.success || !accessResult.data?.length) {
+      throw new RouteAuthError('Access denied to this workspace', 'WORKSPACE_ACCESS_DENIED', 403);
+    }
+
+    // Attach user info to the request object
     req.userId = decoded.userId;
     req.userEmail = decoded.userEmail || null;
-    req.workspaceId = decoded.workspaceId;
+    req.workspaceId = workspaceId;
     req.workspaceName = decoded.workspaceName || null;
     req.accountId = decoded.accountId || null;
     req.accountProvider = decoded.accountProvider || null;
