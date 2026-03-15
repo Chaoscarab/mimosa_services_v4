@@ -1038,11 +1038,17 @@ function initializeSocketIO(server, customLogger) {
           });
         }
       } catch (error) {
-        socketLogger.error('Error handling voice summary request:', error);
+        socketLogger.error('Error handling voice summary request', {
+          errorMessage: error?.message,
+          errorStack: error?.stack,
+          errorName: error?.name,
+          inputKeys: Object.keys(input || {}),
+          mediaAccountId: input?.mediaAccountId
+        });
         emitWorkerEvent('voice_summary_response', input?.mediaAccountId || input?.mediaAccount || socket.userId, {
-          uuid: input.uuid || 'unknown',
+          uuid: input?.uuid || 'unknown',
           status: 'error',
-          message: 'Internal server error'
+          message: error?.message || 'Internal server error'
         });
       }
     };
