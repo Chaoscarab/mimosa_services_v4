@@ -1547,12 +1547,23 @@ function initializeSocketIO(server, customLogger) {
           rawQuery(inactiveCampaignsQuery, socketLogger),
         ]);
 
+        // Fetch notifications from worker's SQLite via manager
+        let notifications = [];
+        if (manager) {
+          try {
+            notifications = await manager.requestNotifications(mediaAccountId);
+          } catch (notifErr) {
+            socketLogger.warn('Failed to fetch notifications from worker', { error: notifErr.message });
+          }
+        }
+
         emitWorkerEvent('account_activity_response', mediaAccountId, {
           scheduledPosts: scheduledPosts?.data || [],
           completedPosts: completedPosts?.data || [],
           activeCampaigns: activeCampaigns?.data || [],
           completedCampaigns: completedCampaigns?.data || [],
           inactiveCampaigns: inactiveCampaigns?.data || [],
+          notifications,
         });
 
         socketLogger.info('Account activity retrieved via socket', {
@@ -1563,6 +1574,7 @@ function initializeSocketIO(server, customLogger) {
           activeCampaigns: activeCampaigns?.data?.length || 0,
           completedCampaigns: completedCampaigns?.data?.length || 0,
           inactiveCampaigns: inactiveCampaigns?.data?.length || 0,
+          notifications: notifications?.length || 0,
         });
       } catch (error) {
         socketLogger.error('Error getting account activity:', error);

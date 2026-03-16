@@ -650,6 +650,12 @@ function createWALConnection(dbPath = './database_files/database.db', options = 
             countNotificationsByWorkerIdAndType: safePrepare('countNotificationsByWorkerIdAndType',
                 `SELECT COUNT(*) as count FROM notifications WHERE worker_id = ? AND type = ?`),
 
+            countNotificationsByWorkerId: safePrepare('countNotificationsByWorkerId',
+                `SELECT COUNT(*) as count FROM notifications WHERE worker_id = ?`),
+
+            getOldestNotificationByWorkerId: safePrepare('getOldestNotificationByWorkerId',
+                `SELECT id FROM notifications WHERE worker_id = ? ORDER BY updated_at ASC LIMIT 1`),
+
             updateNotification: safePrepare('updateNotification',
                 `UPDATE notifications SET worker_id = ?, message = ?, type = ?, updated_at = CURRENT_TIMESTAMP 
                 WHERE id = ?`),
@@ -806,20 +812,20 @@ function createWALConnection(dbPath = './database_files/database.db', options = 
 
 
             // Notifications CRUD
-            // Insert notification with automatic management of 100 most recent per type
+            // Insert notification with automatic management of 100 most recent per worker
             async insertNotification(worker_id, type, message) {
                 try {
-                    // Count existing notifications of this type for this worker
+                    // Count ALL notifications for this worker (100 total cap)
                     const { count } = await getWithRetry(
-                        queries.countNotificationsByWorkerIdAndType,
-                        [worker_id, type]
+                        queries.countNotificationsByWorkerId,
+                        [worker_id]
                     );
 
                     if (count >= 100) {
-                        // Get the oldest notification of this type
+                        // Get the oldest notification regardless of type
                         const oldest = await getWithRetry(
-                            queries.getOldestNotificationByWorkerIdAndType,
-                            [worker_id, type]
+                            queries.getOldestNotificationByWorkerId,
+                            [worker_id]
                         );
 
                         if (oldest && oldest.id) {

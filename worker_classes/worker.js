@@ -416,6 +416,15 @@ async initializeEventDrivenSystem() {
     }
 
     sendNotification(message){
+        // Persist to SQLite (fire-and-forget)
+        if (this.sqlite?.helpers) {
+            this.sqlite.helpers.insertNotification(this.id, 'Log', message).catch(err => {
+                if (this.logger) {
+                    this.logger.error('Failed to save notification to SQLite', { error: err.message });
+                }
+            });
+        }
+
         parentPort.postMessage({
             type: "notification",
             notification: message,

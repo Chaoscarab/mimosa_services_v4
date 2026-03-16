@@ -1,3 +1,4 @@
+const { parentPort } = require('worker_threads');
 let {remainingCheck} = require('./jobUtilities/remainingCheck');
 const { rawQuery, readRecord, updateRecord, deleteManyRecords } = require('../../../utilities/database/postgres/queries/CorePgCRUD');
 const { getPosts } = require('../../../utilities/database/postgres/query_builders/queryBuilder');
@@ -204,7 +205,16 @@ async function createLNPost () {
                 }
                 
                 // Update the post as posted
-                await updateRecord('scheduled_posts', { id: posts.id }, { posted: new Date() }, this.logger);
+                await updateRecord('scheduled_posts', posts.id, { posted: new Date() }, this.logger);
+
+                // Notify main thread so manager can emit post_updated to frontend
+                if (parentPort) {
+                    parentPort.postMessage({
+                        type: 'postCompleted',
+                        postId: posts.id,
+                        mediaAccountId: this.mediaAccountId
+                    });
+                }
 
                 this.logger.info(`Successfully created post ${posts.id}`);
                 successCount++;

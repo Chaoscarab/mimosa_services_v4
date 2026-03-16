@@ -524,6 +524,16 @@ function setupMessageHandlers(processor) {
                     });
                     break;
 
+                case "getNotifications": {
+                    const notifications = await processor.sqlite.helpers.getNotificationsByWorkerId(processor.id);
+                    parentPort.postMessage({
+                        type: "notificationsResponse",
+                        requestId: message.requestId,
+                        notifications: notifications || []
+                    });
+                    break;
+                }
+
                 case "getSchedule":
                     parentPort.postMessage({
                         type: "scheduleData",

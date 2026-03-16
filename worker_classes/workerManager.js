@@ -17,6 +17,7 @@ class WorkerManager {
         this.io = io
         this.logger = new AppLogger({...config.winston, logDir: `${config.winston.logDir}/manager`});
         this.isShuttingDown = false;
+        this._notificationCallbacks = new Map();
 
         // Setup signal handlers for graceful shutdown
         // process.on('SIGTERM', this.handleShutdownSignal.bind(this));
@@ -200,6 +201,21 @@ class WorkerManager {
                         type: 'shutdown',
                         simDate: message.simDate,
                         testId: message.testId
+                    });
+                    break;
+                }
+
+                case "postCompleted": {
+                    this.emitWorkerEvent(
+                        workerProcess.workspaceId,
+                        message.mediaAccountId || workerProcess.mediaAccountID,
+                        'post_updated',
+                        { action: 'completed', postId: message.postId }
+                    );
+                    this.logger.info('Emitted post_updated after successful post creation', {
+                        workspaceId: workerProcess.workspaceId,
+                        mediaAccountId: message.mediaAccountId || workerProcess.mediaAccountID,
+                        postId: message.postId
                     });
                     break;
                 }
@@ -531,6 +547,16 @@ class WorkerManager {
                 case "error": {
                     this.logger.error(`Worker ${workerProcess.id} reported error: ${message.error}`);
                 break;
+                }
+
+                case "notificationsResponse": {
+                    const cb = this._notificationCallbacks.get(message.requestId);
+                    if (cb) {
+                        clearTimeout(cb.timeout);
+                        this._notificationCallbacks.delete(message.requestId);
+                        cb.resolve(message.notifications || []);
+                    }
+                    break;
                 }
 
                 default:
@@ -965,6 +991,36 @@ class WorkerManager {
             this.logger.error(`Error sending formUpdate to worker ${workerProcess.id}:`, error);
             return { status: 'error', message: error.message };
         }
+    }
+
+    requestNotifications(mediaAccountId) {
+        return new Promise((resolve) => {
+            const workerProcess = Array.from(this.processes.values()).find(
+                p => String(p.mediaAccountID) === String(mediaAccountId)
+            );
+
+            if (!workerProcess || !workerProcess.isReady) {
+                resolve([]);
+                return;
+            }
+
+            const requestId = createId();
+            const timeout = setTimeout(() => {
+                this._notificationCallbacks.delete(requestId);
+                resolve([]);
+            }, 5000);
+
+            this._notificationCallbacks.set(requestId, { resolve, timeout });
+
+            try {
+                workerProcess.worker.postMessage({ type: 'getNotifications', requestId });
+            } catch (err) {
+                clearTimeout(timeout);
+                this._notificationCallbacks.delete(requestId);
+                this.logger.error('Failed to request notifications from worker', { error: err.message });
+                resolve([]);
+            }
+        });
     }
 
 // ...existing code...
