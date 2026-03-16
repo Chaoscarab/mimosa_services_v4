@@ -193,7 +193,7 @@ async function getScheduledTasks() {
             }
             let apiCheck = remainingCheck(api);
             if(apiCheck.canCall){
-                for(const post of scheduledPosts.rows){
+                for(const post of scheduledPosts.data){
                     this.timeBoundTasks.push({
                         type: "LINKEDIN_CREATE_POST",
                         calls: 1,
