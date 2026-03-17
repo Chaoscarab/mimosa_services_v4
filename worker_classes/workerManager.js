@@ -351,18 +351,6 @@ class WorkerManager {
                                         }
                                     );
                                 break;
-                                case "generate_voice_summary":
-                                    this.emitWorkerEventToUser(
-                                        task.user,
-                                        workerProcess.workspaceId,
-                                        workerProcess.mediaAccountID,
-                                        'voice_summary_response',
-                                        {
-                                            uuid: task.uuid,
-                                            ...(message.data || {})
-                                        }
-                                    );
-                                break;
                                 default: {
                                     this.logger.warn(`No emit handler for task type: ${task.task}`);
                                 }
@@ -429,20 +417,6 @@ class WorkerManager {
                                             uuid: task.uuid,
                                             status: 'error',
                                             message: message.error || 'Task execution failed'
-                                        }
-                                    );
-                                    break;
-                                }
-                                case 'generate_voice_summary': {
-                                    this.emitWorkerEventToUser(
-                                        task.user,
-                                        workerProcess.workspaceId,
-                                        workerProcess.mediaAccountID,
-                                        'voice_summary_response',
-                                        {
-                                            uuid: task.uuid,
-                                            status: 'error',
-                                            message: message.error || 'Voice summary generation failed'
                                         }
                                     );
                                     break;
@@ -1113,19 +1087,6 @@ async addTask(uuid, taskType, workspaceId, data) {
             task.input = {
                 mediaAccountId: data.mediaAccountId,
                 userId: data.userId
-            };
-            break;
-        case "generate_voice_summary":
-            if (!data.textSample1 || !data.textSample2 || !data.textSample3) {
-                this.logger.error('Invalid input for generate_voice_summary - all three text samples required');
-                return { result: null, error: "Invalid input: all three text samples are required", success: false };
-            }
-            task.input = {
-                mediaAccountId: data.mediaAccountId,
-                userId: data.userId,
-                textSample1: data.textSample1,
-                textSample2: data.textSample2,
-                textSample3: data.textSample3
             };
             break;
         default:

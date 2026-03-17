@@ -6,7 +6,7 @@ const { AppLogger } = require('../utilities/winston/winston');
 const shutdownState = require('../utilities/shutdown');
 const { rawQuery } = require('../utilities/database/postgres/queries/CorePgCRUD');
 const Anthropic = require('@anthropic-ai/sdk');
-const { analyzeProfile } = require('../beta_features/content_coach/llm/profileAnalyzer');
+const { analyzeProfile } = require('../chatbot/llm/profileAnalyzer');
 
 // Lazy-initialized Anthropic client — deferred until first use so env vars
 // are guaranteed to be loaded by the config system.

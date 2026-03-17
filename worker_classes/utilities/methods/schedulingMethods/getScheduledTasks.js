@@ -208,7 +208,9 @@ async function getScheduledTasks() {
             }
        }
 
-       // Check for active voice context (for comment generation)
+
+       /*
+       // this activity should be related to a scheduled post engagement task and therefore shouldn't be related to the presence of an active voice context.
        let activeVoiceContextQuery = {
            text: `SELECT vc.id, vc."mediaAccountId", vc."formState"
                   FROM "voice_context" vc
@@ -225,10 +227,8 @@ async function getScheduledTasks() {
             this.impromptuTasks.push({type: "GENERATE_COMMENT", calls: 1});
             this.logger.info('Added comment generation to impromptu tasks (runs independently of tranch schedule)');
        }
+            */
 
-       /*if(taskSchedule.length === 0){
-        taskSchedule = [[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}],[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}],[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}],[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}],[{type: "test_task", calls: 1}, {type: "test_task", calls: 1}]]
-       }*/
 
        
 
