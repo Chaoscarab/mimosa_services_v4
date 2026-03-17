@@ -170,18 +170,75 @@ async function getScheduledTasks() {
             }
        }
 
+       // Read media account early - needed for cleanedCompleted check and later logic
+       const mediaAccount = await readRecord(
+            'MediaAccount', 
+            { id: this.mediaAccountId },
+            this.logger
+        );
+
+        // Validate mediaAccount exists and extract if array
+        let accountData = mediaAccount.data;
+        if (Array.isArray(accountData) && accountData.length > 0) {
+            accountData = accountData[0];
+        } else if (!accountData || (Array.isArray(accountData) && accountData.length === 0)) {
+            this.logger.warn('Media account not found for scheduling', { mediaAccountId: this.mediaAccountId });
+            return [[]];
+        }
+
        // Schedule invite cleanup to cancel old pending invitations
-       // This runs once per day regardless of active campaigns, with a random number of cancellations to spread cleanup over the week
+       // Uses its own API limit (INVITE_CLEANUP: 100/day, 250/week) and algorithm scheduler
+       // Only runs if cleanedCompleted is null or older than one week
        {
-            let cleanupApi = apis.filter(api => api.api_label === "LINKEDIN_SALES_NAVIGATOR_MESSAGE")[0];
-            if(cleanupApi){
-                let cleanupApiCheck = remainingCheck(cleanupApi);
-                if(cleanupApiCheck.canCall){
-                    // Random 1-5 cancellations per run, spreading cleanup across the week
-                    const cleanupCalls = Math.floor(Math.random() * 5) + 1;
-                    this.impromptuTasks.push({ type: "INVITE_CLEANUP", calls: cleanupCalls });
-                    this.logger.info(`Added invite cleanup to impromptu tasks (${cleanupCalls} cancellations this run)`);
+            const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+            const cleanedCompleted = accountData.cleanedCompleted ? new Date(accountData.cleanedCompleted).getTime() : null;
+            const needsCleanup = !cleanedCompleted || (Date.now() - cleanedCompleted) >= ONE_WEEK_MS;
+
+            if(needsCleanup){
+                const cleanupApi = apis.filter(api => api.api_label === "INVITE_CLEANUP")[0];
+                if(cleanupApi){
+                    const cleanupApiCheck = remainingCheck(cleanupApi);
+                    if(cleanupApiCheck.canCall){
+                        const algRes = await this.alogorithemScheduler('INVITE_CLEANUP', cleanupApi.delay_min, cleanupApi.delay_max, null, {
+                            limit_set_week: cleanupApi.limit_set_week,
+                            limit_set_day: cleanupApi.limit_set_day,
+                            limit_week: cleanupApi.limit_week,
+                            limit_day: cleanupApi.limit_day,
+                            calls_made_week: cleanupApi.calls_made_week,
+                            calls_made_day: cleanupApi.calls_made_day
+                        });
+
+                        this.logger.info('AlgorithmScheduler result for invite cleanup', {
+                            totalCalls: algRes.totalCalls,
+                            totalTranches: algRes.totalTranches,
+                            callsArrLength: algRes.callsArr?.length || 0
+                        });
+
+                        if(taskSchedule.length === 0){
+                            taskSchedule = algRes.callsArr;
+                            this.logger.info(`Scheduled ${algRes.totalCalls} invite cleanup calls in ${algRes.totalTranches} tranches`);
+                        } else {
+                            algRes.callsArr.forEach((tranche, index) => {
+                                if(index < taskSchedule.length){
+                                    taskSchedule[index].push(...tranche);
+                                } else {
+                                    taskSchedule.push(tranche);
+                                }
+                            });
+                            this.logger.info(`Merged ${algRes.totalCalls} invite cleanup calls into schedule`);
+                        }
+                    } else {
+                        this.logger.info('API limits prevent invite cleanup scheduling', {
+                            apiLabel: cleanupApi.api_label,
+                            checkResult: cleanupApiCheck
+                        });
+                    }
                 }
+            } else {
+                this.logger.info('Invite cleanup skipped - cleanedCompleted is recent', {
+                    cleanedCompleted: accountData.cleanedCompleted,
+                    ageMs: Date.now() - cleanedCompleted
+                });
             }
        }
 
@@ -249,22 +306,6 @@ async function getScheduledTasks() {
                 taskSchedule = [[]]; // Ensure at least one empty tranche to avoid errors
             }
        }
-
-       const mediaAccount = await readRecord(
-            'MediaAccount', 
-            { id: this.mediaAccountId },
-            this.logger
-        );
-
-        // Validate mediaAccount exists and extract if array
-        let accountData = mediaAccount.data;
-        if (Array.isArray(accountData) && accountData.length > 0) {
-            accountData = accountData[0];
-        } else if (!accountData || (Array.isArray(accountData) && accountData.length === 0)) {
-            this.logger.warn('Media account not found for scheduling', { mediaAccountId: this.mediaAccountId });
-            // Return empty schedule if account not found
-            return [[]];
-        }
 
       /*  if(accountData.invitesSentSynced !== true || accountData.invitesReceivedSynced !== true){
             //add invite sync task

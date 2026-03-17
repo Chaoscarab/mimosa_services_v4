@@ -123,6 +123,7 @@ APIs: [
     {label: "LINKEDIN_SALES_NAVIGATOR_MESSAGE", limit_day: 80, limit_week: 200, premium: true, week_constraints: true, day_constraints: true, delay_min: 180000, delay_max: 300000, special: false },
 
     {label: "LINKEDIN_GET_SENT_INVITES", limit_day: 80, limit_week: 80, premium: false, week_constraints: false, day_constraints: true, delay_min: 10000, delay_max: 20000 },
+    {label: "INVITE_CLEANUP", limit_day: 100, limit_week: 250, premium: false, week_constraints: true, day_constraints: true, delay_min: 180000, delay_max: 300000 },
     {label: "LINKEDIN_GET_RECEIVED_INVITES", limit_day: 80, limit_week: 80, premium: false, week_constraints: false, day_constraints: true, delay_min: 10000, delay_max: 20000},
 
     {label: "TEST_ACTION", limit_day: 100, limit_week: 100, premium: false, week_constraints: false, day_constraints: false, delay_min: 10000, delay_max: 20000, },

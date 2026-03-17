@@ -11,14 +11,15 @@
 const config = require('@config');
 const { handleApiError } = require('../../utilities/fetch_requests/fetch_utilities/handleApiError');
 
-/**
+/*
+ *
  * Get comments/replies on a LinkedIn post via Unipile
- * 
  * @param {string} account_id - Unipile account ID
  * @param {string} post_id - LinkedIn post ID to get comments from
  * @param {Object} logger
  * @param {string} [cursor] - Pagination cursor
  * @returns {Promise<{response: Object|null, error: Object|null}>}
+ * 
  */
 const getCommentReplies = async (account_id, post_id, logger, cursor) => {
     const maxRetries = 3;

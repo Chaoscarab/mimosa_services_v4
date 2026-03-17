@@ -4,7 +4,7 @@ const { handleApiError } = require('./fetch_utilities/handleApiError');
 const getSentInvites = async (account_id, cursor, logger) => {
     const maxRetries = 3;
     const delay = 3000;
-    const limit = 50;
+    const limit = 100;
 
     if (!logger) {
         throw new Error('Logger is required for getSentInvites');

@@ -8,20 +8,19 @@ const CURSOR_TYPE = 'invite_cleanup_sent';
 
 async function cleanOldInvites() {
 
-    let sendApi = null;
+    let cleanupApi = null;
 
     try {
-        // Use the same API method as invite sending for rate limiting cancel calls
-        sendApi = await this.getApiMethod('LINKEDIN_SALES_NAVIGATOR_MESSAGE');
-        let sendApiCheck = remainingCheck(sendApi);
+        cleanupApi = await this.getApiMethod('INVITE_CLEANUP');
+        let cleanupApiCheck = remainingCheck(cleanupApi);
 
-        if (!sendApiCheck.canCall) {
-            this.logger.info('API limits reached - skipping invite cleanup');
+        if (!cleanupApiCheck.canCall) {
+            this.logger.info('INVITE_CLEANUP API limits reached - skipping invite cleanup');
             return { success: true, message: 'API limits reached, skipping cleanup', errors: null };
         }
 
-        // Determine how many cancellations to perform this run (random spread)
-        const maxCancelsThisRun = Math.floor(Math.random() * (this.currentTask.calls || 5)) + 1;
+        // task.calls is set by the algorithm scheduler per tranche
+        const maxCancelsThisRun = this.currentTask.calls || 10;
         this.logger.info('Invite cleanup starting', {
             maxCancelsThisRun,
             taskCalls: this.currentTask.calls
@@ -44,16 +43,18 @@ async function cleanOldInvites() {
 
         let cancelledCount = 0;
         let running = true;
+        let reachedEndWithNoOldInvites = false;
 
         while (running && cancelledCount < maxCancelsThisRun) {
             // Check API limits before each page fetch
-            sendApi = await this.getApiMethod('LINKEDIN_SALES_NAVIGATOR_MESSAGE');
-            if (sendApi.calls_made_day >= sendApi.limit_day || sendApi.calls_made_week >= sendApi.limit_week) {
-                this.logger.info('API limits reached during invite cleanup');
+            cleanupApi = await this.getApiMethod('INVITE_CLEANUP');
+            if (cleanupApi.calls_made_day >= cleanupApi.limit_day || cleanupApi.calls_made_week >= cleanupApi.limit_week) {
+                this.logger.info('INVITE_CLEANUP API limits reached during invite cleanup');
                 break;
             }
 
-            // Fetch a page of sent invitations
+            // Fetch a page of sent invitations (limit=100 per page)
+            // If no cursor, calls without one to get the newest invites first
             let sentResult = await getSentInvites(this.id, cursor, this.logger);
 
             if (!sentResult || sentResult.error) {
@@ -63,11 +64,12 @@ async function cleanOldInvites() {
 
             if (!sentResult.response || !sentResult.response.items || sentResult.response.items.length === 0) {
                 this.logger.info('No more sent invitations to process');
-                // Pagination exhausted - delete cursor so next run starts fresh
+                // Pagination exhausted - delete cursor and mark cleanup complete
                 if (cursorRowId) {
                     await deleteRecord('Cursor', cursorRowId, this.logger);
                     this.logger.info('Cleared invite cleanup cursor (pagination exhausted)');
                 }
+                reachedEndWithNoOldInvites = true;
                 running = false;
                 break;
             }
@@ -91,24 +93,43 @@ async function cleanOldInvites() {
                 olderThanOneWeek: oldInvites.length
             });
 
+            // If no old invites on this page and no more pages, cleanup is complete
+            if (oldInvites.length === 0 && !sentResult.response.cursor) {
+                this.logger.info('No old invitations found and no more pages - cleanup complete');
+                if (cursorRowId) {
+                    await deleteRecord('Cursor', cursorRowId, this.logger);
+                    this.logger.info('Cleared invite cleanup cursor (no old invites remaining)');
+                }
+                reachedEndWithNoOldInvites = true;
+                running = false;
+                break;
+            }
+
+            // If no old invites on this page but more pages exist, advance cursor
+            if (oldInvites.length === 0 && sentResult.response.cursor) {
+                cursor = sentResult.response.cursor;
+                this.logger.info('No old invites on this page, advancing to next page', { cursor });
+                continue;
+            }
+
             // Process old invites
             for (const invite of oldInvites) {
                 if (cancelledCount >= maxCancelsThisRun) {
-                    this.logger.info('Reached random cancel limit for this run', { cancelledCount, maxCancelsThisRun });
+                    this.logger.info('Reached cancel limit for this tranche', { cancelledCount, maxCancelsThisRun });
                     running = false;
                     break;
                 }
 
                 // Re-check API limits before each cancel
-                sendApi = await this.getApiMethod('LINKEDIN_SALES_NAVIGATOR_MESSAGE');
-                if (sendApi.calls_made_day >= sendApi.limit_day || sendApi.calls_made_week >= sendApi.limit_week) {
-                    this.logger.info('API limits reached during cancellation loop');
+                cleanupApi = await this.getApiMethod('INVITE_CLEANUP');
+                if (cleanupApi.calls_made_day >= cleanupApi.limit_day || cleanupApi.calls_made_week >= cleanupApi.limit_week) {
+                    this.logger.info('INVITE_CLEANUP API limits reached during cancellation loop');
                     running = false;
                     break;
                 }
 
                 // Human-like delay between cancellations
-                let timeoutPromise = this.timeoutHandler.createProcessorPromise(sendApi.delay_min, sendApi.delay_max);
+                let timeoutPromise = this.timeoutHandler.createProcessorPromise(cleanupApi.delay_min, cleanupApi.delay_max);
                 let timeoutRes = await timeoutPromise;
 
                 if (timeoutRes === 'interrupted') {
@@ -130,7 +151,6 @@ async function cleanOldInvites() {
                         error: cancelResult.error
                     });
 
-                    // Non-retryable errors mean we should stop
                     if (cancelResult.error.isRetryable === false) {
                         this.logger.error('Non-retryable error canceling invitation - stopping cleanup', {
                             error: cancelResult.error
@@ -138,7 +158,6 @@ async function cleanOldInvites() {
                         running = false;
                         break;
                     }
-                    // Skip this invite on other errors but continue
                     continue;
                 }
 
@@ -151,38 +170,38 @@ async function cleanOldInvites() {
                 cancelledCount++;
 
                 // Update API call count
-                let send_calls_made_day = sendApi.calls_made_day + 1;
-                let send_calls_made_week = sendApi.calls_made_week + 1;
-                let send_calls_made_month = sendApi.calls_made_month + 1;
+                let calls_made_day = cleanupApi.calls_made_day + 1;
+                let calls_made_week = cleanupApi.calls_made_week + 1;
+                let calls_made_month = cleanupApi.calls_made_month + 1;
                 await this.sqlite.helpers.updateApiLimit(
-                    sendApi.id,
-                    sendApi.limit_day,
-                    sendApi.limit_week,
-                    sendApi.limit_month,
-                    sendApi.limit_set_day,
-                    sendApi.limit_set_week,
-                    sendApi.limit_set_month,
-                    sendApi.delay_min,
-                    sendApi.delay_max,
-                    sendApi.priority,
-                    sendApi.week_constraint,
-                    sendApi.day_constraint,
-                    sendApi.active,
-                    send_calls_made_day,
-                    send_calls_made_week,
-                    send_calls_made_month
+                    cleanupApi.id,
+                    cleanupApi.limit_day,
+                    cleanupApi.limit_week,
+                    cleanupApi.limit_month,
+                    cleanupApi.limit_set_day,
+                    cleanupApi.limit_set_week,
+                    cleanupApi.limit_set_month,
+                    cleanupApi.delay_min,
+                    cleanupApi.delay_max,
+                    cleanupApi.priority,
+                    cleanupApi.week_constraint,
+                    cleanupApi.day_constraint,
+                    cleanupApi.active,
+                    calls_made_day,
+                    calls_made_week,
+                    calls_made_month
                 );
 
-                if (send_calls_made_day >= sendApi.limit_day || send_calls_made_week >= sendApi.limit_week ||
-                    (sendApi.limit_month && send_calls_made_month >= sendApi.limit_month)) {
-                    this.logger.info('API limits reached after cancel update');
+                if (calls_made_day >= cleanupApi.limit_day || calls_made_week >= cleanupApi.limit_week ||
+                    (cleanupApi.limit_month && calls_made_month >= cleanupApi.limit_month)) {
+                    this.logger.info('INVITE_CLEANUP API limits reached after cancel update');
                     running = false;
                     break;
                 }
             }
 
-            // Store or update cursor for next run
-            if (sentResult.response.cursor && running) {
+            // If limit reached, save cursor for next tranche/day
+            if (!running && cancelledCount >= maxCancelsThisRun && sentResult.response.cursor) {
                 cursor = sentResult.response.cursor;
                 if (cursorRowId) {
                     await updateRecord('Cursor', cursorRowId, { cursor: cursor }, this.logger);
@@ -197,19 +216,32 @@ async function cleanOldInvites() {
                     }
                 }
                 this.logger.info('Stored invite cleanup cursor for next run', { cursor });
+            } else if (running && sentResult.response.cursor) {
+                // Still running, advance to next page
+                cursor = sentResult.response.cursor;
             } else if (!sentResult.response.cursor) {
-                // No more pages - clear cursor for fresh start next time
+                // No more pages
                 if (cursorRowId) {
                     await deleteRecord('Cursor', cursorRowId, this.logger);
                     this.logger.info('Cleared invite cleanup cursor (no more pages)');
                 }
+                reachedEndWithNoOldInvites = true;
                 running = false;
             }
         }
 
+        // If we reached the end of invites with no old ones remaining, mark cleanedCompleted
+        if (reachedEndWithNoOldInvites) {
+            await updateRecord('MediaAccount', this.mediaAccountId, {
+                cleanedCompleted: new Date().toISOString()
+            }, this.logger);
+            this.logger.info('Updated cleanedCompleted on MediaAccount - invite list fully cleaned');
+        }
+
         this.logger.info('Invite cleanup completed', {
             cancelledCount,
-            maxCancelsThisRun
+            maxCancelsThisRun,
+            reachedEndWithNoOldInvites
         });
 
         return { success: true, message: `Cancelled ${cancelledCount} old invitations`, errors: null };
@@ -218,12 +250,12 @@ async function cleanOldInvites() {
         this.logger.error('Invite cleanup error:', {
             message: error.message,
             stack: error.stack,
-            sendApi: sendApi ? {
-                id: sendApi.id,
-                calls_made_day: sendApi.calls_made_day,
-                calls_made_week: sendApi.calls_made_week,
-                limit_day: sendApi.limit_day,
-                limit_week: sendApi.limit_week
+            cleanupApi: cleanupApi ? {
+                id: cleanupApi.id,
+                calls_made_day: cleanupApi.calls_made_day,
+                calls_made_week: cleanupApi.calls_made_week,
+                limit_day: cleanupApi.limit_day,
+                limit_week: cleanupApi.limit_week
             } : 'not_loaded'
         });
         throw error;
