@@ -11,6 +11,31 @@ async function getScheduledTasks() {
        //get unipile account when premium apis are enabled
        let apis = await this.sqlite.helpers.getApiLimitsByAccount(this.id);
 
+       // Cross-reference with PostgreSQL to account for calls already made today
+       // (SQLite may be stale if a previous worker session didn't sync back before exiting)
+       let pgApiRecords = await readRecord("ApiLimitsAndUsage", {mediaAccountId: this.mediaAccountId}, this.logger);
+       if (pgApiRecords && pgApiRecords.data && pgApiRecords.data.length > 0) {
+           for (let i = 0; i < apis.length; i++) {
+               const pgRecord = pgApiRecords.data.find(r => r.apiLabel === apis[i].api_label);
+               if (pgRecord) {
+                   const sqliteDay = apis[i].calls_made_day || 0;
+                   const pgDay = pgRecord.calls_made_day || 0;
+                   const sqliteWeek = apis[i].calls_made_week || 0;
+                   const pgWeek = pgRecord.calls_made_week || 0;
+                   const sqliteMonth = apis[i].calls_made_month || 0;
+                   const pgMonth = pgRecord.calls_made_month || 0;
+                   if (pgDay > sqliteDay || pgWeek > sqliteWeek || pgMonth > sqliteMonth) {
+                       this.logger.info(`Correcting API usage from PostgreSQL for ${apis[i].api_label}`, {
+                           sqliteDay, pgDay, sqliteWeek, pgWeek, sqliteMonth, pgMonth
+                       });
+                       apis[i].calls_made_day = Math.max(sqliteDay, pgDay);
+                       apis[i].calls_made_week = Math.max(sqliteWeek, pgWeek);
+                       apis[i].calls_made_month = Math.max(sqliteMonth, pgMonth);
+                   }
+               }
+           }
+       }
+
        // Check if account has active Sales Navigator subscription
        let unipileAccount = await getUnipileAccount(this.id, this.logger);
        let hasSalesNavigator = false;
