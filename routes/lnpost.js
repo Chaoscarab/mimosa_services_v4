@@ -676,11 +676,11 @@ router.post('/delete', async (req, res) => {
         }
 
         // Delete post-file relationships
-        const postFilesDeletePromise = deleteManyRecords('post_files', { postId: postId });
+        const postFilesDeletePromise = deleteManyRecords('post_files', { postId: [postId] }, logger);
         deletePromises.push(postFilesDeletePromise);
 
         // Delete the main post record
-        const postDeletePromise = deleteManyRecords('scheduled_posts', { id: postId }, logger);
+        const postDeletePromise = deleteManyRecords('scheduled_posts', { id: [postId] }, logger);
         deletePromises.push(postDeletePromise);
 
         // Execute all deletions
