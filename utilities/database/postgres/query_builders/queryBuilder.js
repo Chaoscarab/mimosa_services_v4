@@ -6,6 +6,22 @@ const getPosts = (id) => {
     return query;
 }
 
+// Broader query for the daily scheduling pass.
+// Fetches all unposted posts whose postDate (UTC) is within the next 24 hours
+// or is already past due.  The time-bound watch system handles precise execution.
+const getPostsForScheduling = (id) => {
+    const query = {
+        text: `SELECT id, text, "asOrganization", "externalLink", "postDate", timezone
+               FROM "scheduled_posts"
+               WHERE "mediaAccountId" = $1
+                 AND "postDate" <= NOW() + INTERVAL '24 hours'
+                 AND "posted" IS NULL
+               ORDER BY "postDate" ASC;`,
+        values: [id]
+    };
+    return query;
+}
+
 const getActiveInviteSequence = (id) => {
     const query = {
                     text: `SELECT id, "peopleSearchId", "connectionMessageId" FROM "cpeoplesearch_connectionmessage" WHERE "mediaAccountId" = $1 AND ("scheduledDate" IS NULL OR DATE("scheduledDate") <= CURRENT_DATE) AND "isActive" = TRUE AND "isCompleted" = FALSE;`,
@@ -80,7 +96,8 @@ const countNotificationsByWorkerIdAndType = (workerId, type) => {
 
 
 module.exports = { 
-    getPosts, 
+    getPosts,
+    getPostsForScheduling,
     getActiveInviteSequence, 
     getActiveSNInviteSequence, 
     weekStartAPiReset, 

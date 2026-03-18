@@ -1,5 +1,5 @@
 const { rawQuery, readRecord } = require('../../../../utilities/database/postgres/queries/CorePgCRUD');
-const { getPosts, getActiveInviteSequence } = require('../../../../utilities/database/postgres/query_builders/queryBuilder');
+const { getPosts, getPostsForScheduling, getActiveInviteSequence } = require('../../../../utilities/database/postgres/query_builders/queryBuilder');
 const { remainingCheck } = require('../../jobHandlers/jobUtilities/remainingCheck');
 const { getUnipileAccount } = require('../../fetch_requests/getUnipileAccount');
 const config = require('@config');
@@ -60,7 +60,7 @@ async function getScheduledTasks() {
        // this.logger.info(`Found ${activeInviteForms.rowCount} active invite forms (not exhausted)`);
        this.logger.info(`Found ${activeSNInviteForms.rowCount} active Sales Navigator invite forms (not exhausted)`);
 
-       let query = getPosts(this.mediaAccountId);
+       let query = getPostsForScheduling(this.mediaAccountId);
        if(this.date){
         query.text = query.text.replace("NOW()", `'${this.date.toISOString()}'::timestamptz`)
        }
