@@ -245,7 +245,8 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
             } else {
                 const avgCallsNeededPerRemainingTranche = Math.ceil(callsRemaining / tranchesRemaining);
                 messageMin = Math.max(0, avgCallsNeededPerRemainingTranche);
-                messageMax = Math.min(maxCallsPerTranch, callsRemaining);
+                // Cap max at 1.5x the fair share to prevent early tranches from hogging calls
+                messageMax = Math.min(maxCallsPerTranch, callsRemaining, Math.ceil(avgCallsNeededPerRemainingTranche * 1.5));
                 messageMin = Math.min(messageMin, messageMax);
             }
 
