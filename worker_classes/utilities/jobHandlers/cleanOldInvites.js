@@ -232,10 +232,16 @@ async function cleanOldInvites() {
 
         // If we reached the end of invites with no old ones remaining, mark cleanedCompleted
         if (reachedEndWithNoOldInvites) {
-            await updateRecord('MediaAccount', this.mediaAccountId, {
-                cleanedCompleted: new Date().toISOString()
-            }, this.logger);
-            this.logger.info('Updated cleanedCompleted on MediaAccount - invite list fully cleaned');
+            try {
+                await updateRecord('MediaAccount', this.mediaAccountId, {
+                    cleanedCompleted: new Date().toISOString()
+                }, this.logger);
+                this.logger.info('Updated cleanedCompleted on MediaAccount - invite list fully cleaned');
+            } catch (updateErr) {
+                this.logger.warn('Failed to update cleanedCompleted (column may not exist yet)', {
+                    error: updateErr.message
+                });
+            }
         }
 
         this.logger.info('Invite cleanup completed', {

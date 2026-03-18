@@ -621,14 +621,13 @@ router.post('/delete', async (req, res) => {
         // Get associated files
         const files = await readRecord('post_files', { postId: postId }, logger);
         
-        const deletePromises = [];
+        let deletedFilesCount = 0;
 
-        // Delete files from S3 if they exist
+        // Delete files from S3 and account_files if they exist
         if (files && files.data && files.data.length > 0) {
-            const s3Keys = [];
+            deletedFilesCount = files.data.length;
             const fileIds = files.data.map(file => file.fileId);
             
-            // Bulk fetch all file details in one query
             if (fileIds.length > 0) {
                 try {
                     const fileDetailsQuery = {
@@ -638,10 +637,9 @@ router.post('/delete', async (req, res) => {
                     const fileDetailsResult = await rawQuery(fileDetailsQuery, logger);
                     
                     if (fileDetailsResult && fileDetailsResult.data && fileDetailsResult.data.length > 0) {
-                        // Extract S3 keys from file details
+                        const s3Keys = [];
                         for (const fileDetail of fileDetailsResult.data) {
                             let s3Key = fileDetail.s3Location;
-                            // Extract key from URL if it's a full URL
                             if (s3Key.startsWith('http://') || s3Key.startsWith('https://')) {
                                 try {
                                     const url = new URL(s3Key);
@@ -652,41 +650,30 @@ router.post('/delete', async (req, res) => {
                             }
                             s3Keys.push(s3Key);
                         }
-                    }
-                    
-                    // Delete files from S3 in batch
-                    if (s3Keys.length > 0) {
-                        const s3DeletePromise = deleteMultipleFilesFromS3(s3Keys)
-                            .catch(s3Error => {
+                        
+                        // Delete files from S3 (non-blocking)
+                        if (s3Keys.length > 0) {
+                            deleteMultipleFilesFromS3(s3Keys).catch(s3Error => {
                                 logger.error('S3 deletion failed:', s3Error);
-                                // Don't fail the whole operation if S3 delete fails
-                                return null;
                             });
-                        deletePromises.push(s3DeletePromise);
+                        }
                     }
                     
-                    // Delete all account_files in one query
-                    const accountFilesDeletePromise = deleteManyRecords('account_files', { id: fileIds }, logger);
-                    deletePromises.push(accountFilesDeletePromise);
-                    
+                    // Delete account_files records
+                    await deleteManyRecords('account_files', { id: fileIds }, logger);
                 } catch (fileError) {
                     logger.error('Error processing files:', fileError);
                 }
             }
         }
 
-        // Delete post-file relationships
-        const postFilesDeletePromise = deleteManyRecords('post_files', { postId: [postId] }, logger);
-        deletePromises.push(postFilesDeletePromise);
+        // Sequential deletes to avoid FK / cascade deadlocks:
+        // 1) child rows first (post_files)
+        await deleteManyRecords('post_files', { postId: [postId] }, logger);
+        // 2) then the parent row (scheduled_posts)
+        await deleteManyRecords('scheduled_posts', { id: [postId] }, logger);
 
-        // Delete the main post record
-        const postDeletePromise = deleteManyRecords('scheduled_posts', { id: [postId] }, logger);
-        deletePromises.push(postDeletePromise);
-
-        // Execute all deletions
-        await Promise.all(deletePromises);
-
-        logger.info(`Successfully deleted post ${postId} and ${files?.data?.length || 0} associated files`);
+        logger.info(`Successfully deleted post ${postId} and ${deletedFilesCount} associated files`);
 
         // Notify worker of the deletion
         try {
@@ -707,7 +694,7 @@ router.post('/delete', async (req, res) => {
             success: true, 
             error: null,
             deletedPostId: postId,
-            deletedFilesCount: files?.data?.length || 0
+            deletedFilesCount: deletedFilesCount
         });
 
     } catch (error) {
