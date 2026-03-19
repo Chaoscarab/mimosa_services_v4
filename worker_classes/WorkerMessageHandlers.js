@@ -281,7 +281,7 @@ async function queueConnectionRequestTask(task, processor) {
  * Interrupt current task to prioritize impromptu tasks
  */
 function interruptCurrentTask(processor) {
-    if (processor.timeoutHandler && processor.timeoutHandler.taskProcessor && !processor.timeoutHandler.isResolved) {
+    if (processor.timeoutHandler && processor.timeoutHandler.resolveProcessor && !processor.timeoutHandler.isResolved) {
         processor.logger.info('Interrupting current timeout handler');
         processor.timeoutHandler.interrupt();
         
