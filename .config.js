@@ -30,7 +30,7 @@ dev: {
 production: process.env.NODE_ENV === 'production',
 pg: {
     joinTables: ["post_files"],
-    noTimestampTables: ["Workspace", "MediaAccount"],
+    noTimestampTables: ["Workspace", "MediaAccount", "Cursor"],
     config: {
         host: process.env.DB_HOST,
         port: process.env.DB_PORT || 5432,

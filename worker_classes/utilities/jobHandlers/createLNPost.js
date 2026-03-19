@@ -93,9 +93,13 @@ async function createLNPost () {
                     account_id: this.id,
                     asOrganization: posts.asOrganization,
                     externalLink: posts.externalLink,
-                    attachments: attachments,
                     deleteAfterPost: false
                 };
+
+                // Only include attachments when there are actual files to send
+                if (attachments.length > 0) {
+                    postData.attachments = attachments;
+                }
 
                 this.logger.info(`Creating LinkedIn post ${posts.id}`, {
                     hasText: !!posts.text,
