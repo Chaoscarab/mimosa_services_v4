@@ -5,6 +5,27 @@ const { handleApiError } = require('./fetch_utilities/handleApiError');
 const { checkFileExists, getFileFromS3 } = require('../../../utilities/aws/s3_bucket/s3BucketCRUD');
 const path = require('path');
 const {testReport} = require('../../../utilities/reporting/testReport')
+
+/**
+ * Cleans Amazon product links by extracting the /dp/ASIN pattern.
+ * Non-Amazon URLs are returned unchanged.
+ */
+function cleanExternalLink(url) {
+    if (!url) return url;
+    try {
+        const parsed = new URL(url);
+        if (parsed.hostname.match(/^(www\.)?amazon\./)) {
+            const dpMatch = parsed.pathname.match(/\/dp\/([A-Z0-9]{10})/i);
+            if (dpMatch) {
+                return `${parsed.origin}/dp/${dpMatch[1]}`;
+            }
+        }
+        return url;
+    } catch {
+        return url;
+    }
+}
+
 async function createLNPost(postData, logger) {
     // postData should include: { text, account_id, attachments: [{s3Location, filename, mimeType}] }
     const maxRetries = 3;
@@ -90,7 +111,11 @@ async function createLNPost(postData, logger) {
         }
 
         if (postData.externalLink) {
-            form.append('external_link', postData.externalLink);
+            const cleanedLink = cleanExternalLink(postData.externalLink);
+            if (cleanedLink !== postData.externalLink) {
+                logger.info('Cleaned external link', { original: postData.externalLink, cleaned: cleanedLink });
+            }
+            form.append('external_link', cleanedLink);
         }
 
         for (const attachment of preparedAttachments) {

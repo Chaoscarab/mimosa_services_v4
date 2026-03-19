@@ -1391,6 +1391,71 @@ function initializeSocketIO(server, customLogger) {
       }
     });
 
+    // Remove a scheduled task from a specific tranche
+    socket.on('remove_scheduled_task', async (data = {}) => {
+      try {
+        const mediaAccountId = resolveMediaAccountId(data);
+        const trancheIndex = data.trancheIndex;
+        const taskType = data.taskType;
+        
+        if (!socket.permissions?.includes('worker_control')) {
+          socketLogger.warn('Unauthorized remove_scheduled_task attempt', {
+            userId: socket.userId,
+            socketId: socket.id
+          });
+          emitWorkerError(socket.userId, 'Insufficient permissions for worker control', 'INSUFFICIENT_PERMISSIONS');
+          return;
+        }
+
+        if (!mediaAccountId) {
+          emitWorkerError(socket.userId, 'mediaAccountId is required', 'MISSING_ACCOUNT_ID');
+          return;
+        }
+
+        if (trancheIndex === undefined || trancheIndex === null || !taskType) {
+          emitWorkerError(socket.userId, 'trancheIndex and taskType are required', 'MISSING_PARAMETERS');
+          return;
+        }
+
+        if (!socket.mediaAccountIds.includes(String(mediaAccountId))) {
+          emitWorkerError(mediaAccountId, 'Worker does not belong to your workspaces', 'WORKSPACE_MISMATCH');
+          return;
+        }
+
+        const { workerProcess, providerId } = findWorkerProcessByMediaAccount(mediaAccountId);
+
+        if (!workerProcess) {
+          emitWorkerError(mediaAccountId, 'Worker not found', 'WORKER_NOT_FOUND');
+          return;
+        }
+
+        workerProcess.worker.postMessage({
+          type: 'removeTask',
+          trancheIndex: trancheIndex,
+          taskType: taskType
+        });
+        
+        socketLogger.info('Remove task request sent to worker', {
+          userId: socket.userId,
+          mediaAccountId: mediaAccountId,
+          providerId: providerId,
+          trancheIndex: trancheIndex,
+          taskType: taskType
+        });
+
+        emitWorkerEvent('task_removed', mediaAccountId, {
+          providerId: providerId,
+          trancheIndex: trancheIndex,
+          taskType: taskType,
+          message: `Task ${taskType} removed from tranche #${trancheIndex + 1}`
+        });
+
+      } catch (error) {
+        socketLogger.error('Error removing scheduled task:', error);
+        emitWorkerError(socket.userId, `Failed to remove task: ${error.message}`, 'REMOVE_TASK_ERROR');
+      }
+    });
+
     // Get worker schedule for the day
     socket.on('get_schedule', async (data = {}) => {
       try {

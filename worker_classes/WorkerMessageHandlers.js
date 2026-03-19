@@ -529,6 +529,10 @@ function setupMessageHandlers(processor) {
                     });
                     break;
 
+                case "removeTask":
+                    processor.removeTask(message.trancheIndex, message.taskType);
+                    break;
+
                 case "taskRejected":
                     processor.logger.info('Task rejected by WorkerManager', {
                         taskId: message.taskId,

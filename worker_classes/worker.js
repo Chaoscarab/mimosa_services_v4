@@ -415,6 +415,50 @@ async initializeEventDrivenSystem() {
         });
     }
 
+    removeTask(trancheIndex, taskType) {
+        // If the current task matches, clear it and interrupt
+        if (this.currentTask && this.currentTask.type === taskType) {
+            this.logger.info(`Removing current task`, { taskType, trancheIndex });
+            this.currentTask = null;
+            if (this.timeoutHandler && this.timeoutHandler.resolveProcessor && !this.timeoutHandler.isResolved) {
+                this.timeoutHandler.interrupt();
+            }
+            this.sendNotification(`Removed active task: ${taskType}`);
+            return;
+        }
+
+        // Otherwise remove from the specified tranche
+        if (!Array.isArray(this.scheduledTasks) || trancheIndex >= this.scheduledTasks.length) {
+            this.logger.warn(`Cannot remove task: tranche index ${trancheIndex} out of range`, {
+                taskType,
+                trancheIndex,
+                totalTranches: this.scheduledTasks?.length || 0
+            });
+            return;
+        }
+
+        const tranche = this.scheduledTasks[trancheIndex];
+        if (!Array.isArray(tranche)) {
+            this.logger.warn(`Cannot remove task: tranche ${trancheIndex} is not an array`);
+            return;
+        }
+
+        const taskIndex = tranche.findIndex(t => t.type === taskType);
+        if (taskIndex === -1) {
+            this.logger.warn(`Task ${taskType} not found in tranche ${trancheIndex}`);
+            return;
+        }
+
+        const removed = tranche.splice(taskIndex, 1)[0];
+        this.logger.info(`Removed task from tranche`, {
+            taskType: removed.type,
+            calls: removed.calls || 1,
+            trancheIndex,
+            remainingInTranche: tranche.length
+        });
+        this.sendNotification(`Removed ${taskType} from tranche #${trancheIndex + 1}`);
+    }
+
     sendNotification(message){
         // Persist to SQLite (fire-and-forget)
         if (this.sqlite?.helpers) {
