@@ -27,8 +27,14 @@ async function createLNPost(postData, logger) {
     logger.info('Starting post creation', { 
         url: fullurl, 
         hasText: !!postData.text,
+        textLength: postData.text?.length,
+        textPreview: postData.text?.substring(0, 100),
         account_id: postData.account_id,
-        attachmentCount: postData.attachments?.length || 0
+        attachmentCount: postData.attachments?.length || 0,
+        hasExternalLink: !!postData.externalLink,
+        externalLink: postData.externalLink || null,
+        hasAsOrganization: !!postData.asOrganization,
+        asOrganization: postData.asOrganization || null
     });
 
     const prepareAttachmentMeta = async () => {
@@ -95,6 +101,15 @@ async function createLNPost(postData, logger) {
                 contentType: attachment.contentType
             });
         }
+
+        // Log all form fields being sent (excluding file streams)
+        const formFields = [];
+        if (postData.text) formFields.push('text');
+        formFields.push('account_id');
+        if (postData.asOrganization) formFields.push('as_organization');
+        if (postData.externalLink) formFields.push('external_link');
+        if (preparedAttachments.length > 0) formFields.push(`attachments(${preparedAttachments.length})`);
+        logger.info('FormData fields being sent', { fields: formFields, fieldCount: formFields.length });
 
         return form;
     };

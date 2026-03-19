@@ -487,6 +487,15 @@ async processAvailableTasks() {
             // Start time-bound watch if there are pending time-bound tasks
             this.startTimeBoundWatch();
 
+            // Process impromptu tasks with highest priority — before any spacer/sleep logic
+            // This ensures time-bound tasks (e.g., scheduled posts) are not delayed by spacer sleeps
+            if (this.impromptuTasks.length > 0) {
+                const task = this.impromptuTasks.shift();
+                this.logger.info('Processing impromptu task before spacer/sleep', { taskType: task.type });
+                await executeTask(task, this);
+                return; // finally block will re-trigger processing for remaining tasks
+            }
+
             // If the current batch is empty, it's an activity spacer — sleep and remove it
             if(Array.isArray(this.scheduledTasks) && this.scheduledTasks.length > 0 &&
                (!Array.isArray(this.scheduledTasks[0]) || this.scheduledTasks[0].length === 0)){
@@ -494,6 +503,8 @@ async processAvailableTasks() {
                 if(this.scheduledTasks.length > 0){
                     this.logger.info(`Empty spacer batch — sleeping between tranches (${this.scheduledTasks.length} batches remaining)`);
                     await this.sleep('long_sleep');
+                    // If sleep was interrupted for an impromptu task, re-enter to process it first
+                    if (this.impromptuTasks.length > 0) return;
                 }
             }
             
@@ -501,6 +512,8 @@ async processAvailableTasks() {
             if(!Array.isArray(this.scheduledTasks) || this.scheduledTasks.length === 0){
                 this.logger.info(`All batches empty, sleeping until next tranch`);
                 await this.sleep('long_sleep');
+                // If sleep was interrupted for an impromptu task, re-enter to process it first
+                if (this.impromptuTasks.length > 0) return;
             }
 
             // Check if we've reached end of day (midnight)
