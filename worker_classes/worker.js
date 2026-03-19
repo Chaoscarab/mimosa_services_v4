@@ -578,8 +578,17 @@ async processAvailableTasks() {
                     parentPort.postMessage({type: 'stateChange', state: {status: 'idle', message: 'All tasks complete - idle until midnight'}});
                 }
                 
-                // Wait until midnight, then shutdown for daily reset
-                await new Promise(resolve => setTimeout(resolve, msUntilMidnight));
+                // Wait until midnight using interruptible timeout so impromptu tasks can wake us
+                const promise = this.timeoutHandler.createProcessorPromise(msUntilMidnight, msUntilMidnight);
+                const result = await promise;
+                
+                // If interrupted for an impromptu task, re-enter processing loop
+                if (result === 'interrupted' || this.impromptuTasks.length > 0) {
+                    this.logger.info('Idle wait interrupted - checking for impromptu tasks', {
+                        impromptuTasks: this.impromptuTasks.length
+                    });
+                    return;
+                }
                 
                 this.logger.info('Reached end of day - initiating daily shutdown');
                 this.shutdown();
