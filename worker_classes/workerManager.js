@@ -325,6 +325,20 @@ class WorkerManager {
                                     );
                                 }
                                 break;
+                                case 'c_post_search': {
+                                    this.emitWorkerEventToUser(
+                                        task.user,
+                                        workerProcess.workspaceId,
+                                        workerProcess.mediaAccountID,
+                                        'c_post_search_response',
+                                        {
+                                            uuid: task.uuid,
+                                            status: 'results',
+                                            data: message.data || { results: [], cursor: null }
+                                        }
+                                    );
+                                }
+                                break;
                                 case "invite_test":
                                     this.emitWorkerEventToUser(
                                         task.user,
@@ -399,6 +413,20 @@ class WorkerManager {
                                         workerProcess.workspaceId,
                                         workerProcess.mediaAccountID,
                                         'sn_people_search_response',
+                                        {
+                                            uuid: task.uuid,
+                                            status: 'error',
+                                            message: message.error || 'Task execution failed'
+                                        }
+                                    );
+                                    break;
+                                }
+                                case 'c_post_search': {
+                                    this.emitWorkerEventToUser(
+                                        task.user,
+                                        workerProcess.workspaceId,
+                                        workerProcess.mediaAccountID,
+                                        'c_post_search_response',
                                         {
                                             uuid: task.uuid,
                                             status: 'error',
@@ -1085,6 +1113,25 @@ async addTask(uuid, taskType, workspaceId, data) {
             break;
         case "connection_request":
             task.input = {
+                mediaAccountId: data.mediaAccountId,
+                userId: data.userId
+            };
+            break;
+        case "c_post_search":
+            if (!data.searchParams || typeof data.searchParams !== 'object') {
+                this.logger.error('Invalid input for c_post_search task - searchParams required');
+                return { result: null, error: "Invalid input: searchParams must be an object", success: false };
+            }
+            task.input = {
+                searchParams: data.searchParams,
+                mediaAccountId: data.mediaAccountId,
+                userId: data.userId
+            };
+            break;
+        case "post_engagement_task_update":
+            task.input = {
+                postEngagementSearchId: data.postEngagementSearchId,
+                isUpdate: data.isUpdate || false,
                 mediaAccountId: data.mediaAccountId,
                 userId: data.userId
             };

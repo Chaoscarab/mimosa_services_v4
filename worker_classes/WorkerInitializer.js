@@ -11,8 +11,10 @@ const { notificationCleanupMethod } = require('./utilities/methods/notificationM
 const { getScheduledTasks } = require('./utilities/methods/schedulingMethods/getScheduledTasks');
 const { alogorithemScheduler } = require('./utilities/methods/schedulingMethods/algorithmScheduler');
 const { getApiMethod } = require('./utilities/methods/apiManagementMethods/apiCrudMethods');
+const { checkLimitAndSchedule } = require('./utilities/methods/schedulingMethods/checkLimitAndSchedule');
 const { getLinkedinSearchId } = require('./utilities/jobHandlers/getLinkedinSearchId');
 const { snPeopleSearch } = require('./utilities/jobHandlers/snPeopleSearch');
+const { cPostSearch } = require('./utilities/jobHandlers/cPostSearch');
 const { apiLimitReachedCleanup } = require('./utilities/methods/apiLimitReachedCleanup');
 const { createLNPost } = require('./utilities/jobHandlers/createLNPost');
 const { sendLNInvites } = require('./utilities/jobHandlers/sendLNInvites');
@@ -38,6 +40,7 @@ const { createAnthropicClient } = require('./utilities/llm/claudeClient');
 function bindJobHandlers(worker) {
     worker.getLinkedinSearchId = getLinkedinSearchId.bind(worker);
     worker.snPeopleSearch = snPeopleSearch.bind(worker);
+    worker.cPostSearch = cPostSearch.bind(worker);
     worker.createLNPost = createLNPost.bind(worker);
     worker.sendLNInvites = sendLNInvites.bind(worker);
     worker.sendLISNInvites = require('./utilities/jobHandlers/sendLISNInvites').sendLISNInvites.bind(worker);
@@ -59,6 +62,7 @@ function bindManagementMethods(worker) {
     worker.apiLimitReachedCleanup = apiLimitReachedCleanup.bind(worker);
     worker.alogorithemScheduler = alogorithemScheduler.bind(worker);
     worker.getApiMethod = getApiMethod.bind(worker);
+    worker.checkLimitAndSchedule = checkLimitAndSchedule.bind(worker);
     worker.notificationCleanup = notificationCleanupMethod().bind(worker);
 }
 
@@ -104,6 +108,7 @@ function initializeWorkerMethods(worker) {
         jobHandlers: [
             'getLinkedinSearchId',
             'snPeopleSearch',
+            'cPostSearch',
             'createLNPost',
             'sendLNInvites',
             'sendLISNInvites',

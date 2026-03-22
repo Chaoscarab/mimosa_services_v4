@@ -19,6 +19,8 @@ const testTask = require('./testTask');
 const testRunDone = require('./testRunDone');
 const generateComment = require('./generateComment');
 const inviteCleanup = require('./inviteCleanup');
+const cPostSearch = require('./cPostSearch');
+const postEngagement = require('./postEngagement');
 
 /**
  * Task executor registry
@@ -42,7 +44,10 @@ const taskExecutors = {
     'long_sleep': sleep,
     'test_task': testTask,
     'GENERATE_COMMENT': generateComment,
-    'INVITE_CLEANUP': inviteCleanup
+    'INVITE_CLEANUP': inviteCleanup,
+    'c_post_search': cPostSearch,
+    'post_engagement': postEngagement,
+    'post_engagement_task_update': postEngagement
 };
 
 /**

@@ -1,0 +1,391 @@
+curl --request POST \
+     --url 'https://api8.unipile.com:13831/api/v1/linkedin/search?account_id=6jsCNv6fQN-Lfy7S1xS_ow' \
+     --header 'X-API-KEY: T3Y/uETH.t8O/244b0/xOnnLbH8nwrAyYK8swDXox7bL3f/qie1Y=' \
+     --header 'accept: application/json' \
+     --header 'content-type: application/json' \
+     --data '
+{
+  "api": "classic",
+  "category": "posts",
+  "posted_by": {
+    "member": [
+      "user_id, user_id"
+    ]
+  },
+  "keywords": "travel"
+}
+'
+
+results: 
+{
+  "object": "LinkedinSearch",
+  "items": [
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:ugcPost:7437830815893590017",
+      "share_url": "https://www.linkedin.com/posts/neenjames_exceptionalexperiences-luxurytravel-virtuoso-activity-7437830817076154368-g_sp?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "1w",
+      "comment_counter": 17,
+      "impressions_counter": 0,
+      "reaction_counter": 54,
+      "repost_counter": 1,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "Perhaps travel isn't as much about the destination but more about the vibe, the feeling and the person you're becoming.\n\nAccor and Globetrender identified eight trends reshaping the future of travel, and they confirm what the best Virtuoso Travel Advisors have always known: people don't book trips, they book transformations.\n\nDid you know 25% of travelers now start their search based on mood rather than location? I am fortunate to work with Nancy Swanson-Ebel and she can tell you this is true for me.\n\nThat's not a travel trend. That's a human one.\n\nAttached is an article unpacking the eight trends, what they mean for luxury travel brands, and how the five luxury levers from my book Exceptional Experiences connect directly to where this industry is heading.\n\nIf you work in travel, hospitality, or luxury, or you believe that how you feel matters more than where you go, you might enjoy this. \n\nRead the full article below.\n\n#ExceptionalExperiences #LuxuryTravel #Virtuoso #Accor #Globetrender #ExperientialTravel #TravelTrends #NeenJames",
+      "mentions": [
+        {
+          "url": "https://www.linkedin.com/company/accor/",
+          "length": 5,
+          "start": 121
+        },
+        {
+          "url": "https://www.linkedin.com/company/globetrender/",
+          "length": 12,
+          "start": 131
+        },
+        {
+          "url": "https://www.linkedin.com/company/virtuosotravel/",
+          "length": 15,
+          "start": 231
+        },
+        {
+          "url": "https://www.linkedin.com/in/ACoAABbIQB8Bxcg1Ag51767WLCF6WeKeRU4Aktg",
+          "length": 18,
+          "start": 445
+        }
+      ],
+      "attachments": [],
+      "author": {
+        "public_identifier": "neenjames",
+        "id": "ACoAAAAGkvEBO8MNnHnSTNDq9Az7GC8NbBay-OY",
+        "name": "Neen James, MBA CSP",
+        "is_company": false,
+        "headline": "Client Experience Expert 🍾✨Leadership Strategist 🌟 Keynote Speaker Empowering Executives with luxury strategies for Sales & Leadership 🍾✨ Confidante and Executive Coach to CEOs ✨ Author of Exceptional Experiences ✨",
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQFwjzjKaxDlmw/profile-displayphoto-scale_400_400/B4EZgeqAmcGwAg-/0/1752860986564?e=1775692800&v=beta&t=JnZ3RHGzKtTHkGoKHgAgCwlI1fibWvij3mUTAiy_Vho"
+      },
+      "id": "7437830817076154368",
+      "is_repost": false,
+      "parsed_datetime": "2026-03-12T12:04:15.005Z"
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:activity:7441509609476911104",
+      "share_url": "https://www.linkedin.com/posts/oscar-ellis-46bb73225_open-to-opportunities-remote-travel-activity-7441509609476911104-uyXQ?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "28m",
+      "comment_counter": 0,
+      "impressions_counter": 0,
+      "reaction_counter": 0,
+      "repost_counter": 0,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "🌍 Open to Opportunities | Remote Travel Consultant | Available Immediately\n\nI'm actively seeking a fully remote Travel Consultant position and am available to start right away.\n\nI'm open to 1099/independent contractor arrangements and thrive in flexible, results-driven environments.\n\nWhat I bring to the table:\n✈️ Passion for crafting seamless travel experiences\n🗺️ Strong knowledge of destinations, booking platforms, and itinerary planning\n🤝 A client-first mindset with excellent communication skills\n💻 Comfortable working independently in a remote setting\n\nIf your agency or travel company is looking for an experienced, motivated consultant who can hit the ground running — let's connect!\n\nFeel free to DM me or tag someone who might be hiring. I'd love to explore how I can add value to your team.",
+      "mentions": [],
+      "attachments": [],
+      "author": {
+        "public_identifier": "oscar-ellis-46bb73225",
+        "id": "ACoAADiXYdMBRvoUm6JVSyX5GrYUE9ArJOReNlo",
+        "name": "Oscar Ellis",
+        "is_company": false,
+        "headline": "✈️ Certified Remote Travel Agent & Vacation Planner | Luxury Travel, Cruises, Honeymoons, Group & Corporate Travel | International Trip Planning | Stress-Free Journeys Guaranteed",
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQGjYpttm6QrDQ/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1669221200090?e=1775692800&v=beta&t=Vy9EQOwVhNa-W4gOGPIyCXYiR_UxFzv98ixZWj1LHGQ"
+      },
+      "id": "7441509609476911104",
+      "is_repost": false,
+      "parsed_datetime": "2026-03-22T15:42:27.462Z"
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:activity:7441465077959974912",
+      "share_url": "https://www.linkedin.com/posts/erikjaydeleon_elevating-every-mile-the-all-new-capital-activity-7441465077959974912-D9Y8?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "3h",
+      "comment_counter": 4,
+      "impressions_counter": 0,
+      "reaction_counter": 27,
+      "repost_counter": 0,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "🚀  Last week we shipped something I'm genuinely proud of 🚀 \n\nWhat started as boxes, arrows, and a very long journey map is now a journey-aware travel companion. Live flight alerts. Live Lounge Locator. Booking made simple. The brief never changed: deep customer centricity, premium bar unmoved.\n\nThis is one piece of a much bigger move: building a travel experience so seamless, so personal, it sets a new standard. The app pushes that forward.\n\nProud of this team. Grateful for the leadership and partners. Excited for what's next.\nhttps://bit.ly/477xgxO",
+      "mentions": [],
+      "attachments": [],
+      "author": {
+        "public_identifier": "erikjaydeleon",
+        "id": "ACoAAAiVBTcB7rhrXXjiB1gNGLhj-bByx9kHidQ",
+        "name": "Erik Jay De Leon",
+        "is_company": false,
+        "headline": "Filipino Experience Design Director at Capital One Travel | Disney Institute | Inventor, 20+ patents | Design and Leadership are complex, I make them fun!"
+      },
+      "id": "7441465077959974912",
+      "is_repost": false,
+      "parsed_datetime": "2026-03-22T12:45:30.321Z"
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:ugcPost:7439872672135593984",
+      "share_url": "https://www.linkedin.com/posts/anacarini_activity-7439872672651472896-e4lb?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "4d",
+      "comment_counter": 3,
+      "impressions_counter": 0,
+      "reaction_counter": 6,
+      "repost_counter": 0,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "Identity-led travel is not just personalization.\n\nIt is not better filters, better prompts, or better itinerary logic.\n\nIt is the belief that where we go is tied to who we are, what we need, and who we are becoming.\n\nThe future of travel will not belong only to platforms that know our preferences or tastes.\n\nIt will belong to those that understand our inner state before they recommend the outer journey.\n\n#IdentityLedTravel",
+      "mentions": [],
+      "attachments": [],
+      "author": {
+        "public_identifier": "anacarini",
+        "id": "ACoAAAAeG4EByhs1dUV-4LUE6e-Pi4T2W2w-hoE",
+        "name": "Ana Carini Seiford",
+        "is_company": false,
+        "headline": "Founder · Creative · Creator of Identity-Led Travel/Hospitality™",
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQH_-flq-9Yf3A/profile-displayphoto-shrink_200_200/B4EZd5shvTGwAY-/0/1750093405440?e=1775692800&v=beta&t=_Ob0g2HeHQiqEEEwZUdTy9yo3dzKmtRgKEON_tchi5Q"
+      },
+      "id": "7439872672135593984",
+      "is_repost": true,
+      "repost_id": "7439872672651472896",
+      "parsed_datetime": "2026-03-18T03:17:51.187Z",
+      "repost_content": {
+        "id": "7435737721480015872",
+        "date": "2w",
+        "parsed_datetime": "2026-03-06T17:27:02.127Z",
+        "text": "",
+        "author": {
+          "public_identifier": "anacarini",
+          "id": "ACoAAAAeG4EByhs1dUV-4LUE6e-Pi4T2W2w-hoE",
+          "name": "Ana Carini Seiford",
+          "is_company": false
+        }
+      }
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:ugcPost:7439669154766303233",
+      "share_url": "https://www.linkedin.com/posts/bussi-analytics_aiintravelandhospitalitymarket-aiintravelandhospitalitymarketsize-activity-7441453667104333825-UlFO?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "4h",
+      "comment_counter": 0,
+      "impressions_counter": 0,
+      "reaction_counter": 0,
+      "repost_counter": 0,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "Analyzing the Competitive Landscape of the AI in Travel and Hospitality Market\n#AIinTravelandHospitalityMarket\n#AIinTravelandHospitalityMarketSize\n#AIinTravelandHospitalityMarketResearchReport\n#AIinTravelandHospitalityMarketCAGR\n#AIinTravelandHospitalityMarketGrowth\n#Innovation\n#Management\n#DigitalMarketing\n#Technology\n#Creativity\n#Futurism\n#Startups\n#Marketing",
+      "mentions": [],
+      "attachments": [],
+      "author": {
+        "public_identifier": "bussi-analytics",
+        "id": "109625154",
+        "name": "Bussi Analytics",
+        "is_company": true,
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D560BAQErPPK4Je6h-g/company-logo_200_200/B56Zo.kfLSI8AI-/0/1761986344881?e=1775692800&v=beta&t=jzaVB8nKAeiQ7YIIiDoZD5yU2BDV-P0eCw0nlIWiAjI"
+      },
+      "id": "7441453667104333825",
+      "is_repost": false,
+      "parsed_datetime": "2026-03-22T12:00:09.761Z"
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:ugcPost:7439670074434813952",
+      "share_url": "https://www.linkedin.com/posts/bussinomics_aiintravelandhospitalitymarket-aiintravelandhospitalitymarketsize-activity-7441453645487030272-9W4B?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "4h",
+      "comment_counter": 0,
+      "impressions_counter": 0,
+      "reaction_counter": 0,
+      "repost_counter": 0,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "Analyzing the Competitive Landscape of AI in Travel and Hospitality\n#AIinTravelandHospitalityMarket\n#AIinTravelandHospitalityMarketSize\n#AIinTravelandHospitalityMarketResearchReport\n#AIinTravelandHospitalityMarketCAGR\n#AIinTravelandHospitalityMarketGrowth\n#Innovation\n#Management\n#DigitalMarketing\n#Technology\n#Creativity\n#Futurism\n#Startups\n#Marketing",
+      "mentions": [],
+      "attachments": [],
+      "author": {
+        "public_identifier": "bussinomics",
+        "id": "109626161",
+        "name": "Bussinomics",
+        "is_company": true,
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D560BAQHQzsxZyxseDA/company-logo_200_200/B56Zo.lDilG0AI-/0/1761986493912?e=1775692800&v=beta&t=TQrcRM4KpRCud2jTPVuI3gBJ_qyVxRkqGDOBTFW0eE8"
+      },
+      "id": "7441453645487030272",
+      "is_repost": false,
+      "parsed_datetime": "2026-03-22T12:00:04.607Z"
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:ugcPost:7439670994287382528",
+      "share_url": "https://www.linkedin.com/posts/insightrica_aiintravelandhospitalitymarket-aiintravelandhospitalitymarketsize-activity-7441453734913601536-07jQ?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "4h",
+      "comment_counter": 0,
+      "impressions_counter": 0,
+      "reaction_counter": 0,
+      "repost_counter": 0,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "Navigating the Competitive Landscape of AI in Travel and Hospitality\n#AIinTravelandHospitalityMarket\n#AIinTravelandHospitalityMarketSize\n#AIinTravelandHospitalityMarketResearchReport\n#AIinTravelandHospitalityMarketCAGR\n#AIinTravelandHospitalityMarketGrowth\n#Innovation\n#Management\n#DigitalMarketing\n#Technology\n#Creativity\n#Futurism\n#Startups\n#Marketing",
+      "mentions": [],
+      "attachments": [],
+      "author": {
+        "public_identifier": "insightrica",
+        "id": "109531677",
+        "name": "Insightrica",
+        "is_company": true,
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E0BAQEzfI17DD9LuA/company-logo_200_200/B4EZo.l46JKsAI-/0/1761986712036?e=1775692800&v=beta&t=W3UPvlRmqroAyAsGlni2IC4WY1eaX7bujgIO46KgHmI"
+      },
+      "id": "7441453734913601536",
+      "is_repost": false,
+      "parsed_datetime": "2026-03-22T12:00:25.928Z"
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:ugcPost:7441341513852366848",
+      "share_url": "https://www.linkedin.com/posts/sumanbaral_welcome-to-edition-1-of-dissecting-travel-activity-7441341514225623040-D-3p?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "11h",
+      "comment_counter": 5,
+      "impressions_counter": 0,
+      "reaction_counter": 11,
+      "repost_counter": 0,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "Welcome to Edition #1 of Dissecting Travel & Tourism.\nEvery edition, I will be taking a scalpel to the systems, spatial data, and technology powering modern exploration. If you are a founder, tourism operator, or tech enthusiast, hit Subscribe to join the journey.",
+      "mentions": [],
+      "attachments": [],
+      "author": {
+        "public_identifier": "sumanbaral",
+        "id": "ACoAAA5R2r8B5BR0hhqZBE42QDvK2mczGkldwg0",
+        "name": "Suman Baral",
+        "is_company": false,
+        "headline": "Innovating Travel Tech at bidmytrip.ai | CEO, I.STEM Lab | AI, Geospatial Data & Meaningful Tourism",
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4D03AQFC_qR09esprg/profile-displayphoto-shrink_400_400/B4DZXJCfs6GkAg-/0/1742834630234?e=1775692800&v=beta&t=yXAZTqlJXZw9kIil3_nX_qZV9M24Fxc-gCz1--xMFl8"
+      },
+      "id": "7441341514225623040",
+      "is_repost": false,
+      "parsed_datetime": "2026-03-22T04:34:30.431Z"
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:ugcPost:7441338773235204097",
+      "share_url": "https://www.linkedin.com/posts/unicorntoursandtravels_travelexperiences-travelreality-socialmediaimpact-activity-7441370584585756672-mPiJ?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "9h",
+      "comment_counter": 0,
+      "impressions_counter": 0,
+      "reaction_counter": 3,
+      "repost_counter": 1,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "What we see on social media is often the highlight, not the whole journey.\n\nTravel today is increasingly shaped by curated visuals and expectations. But the real value of travel lies beyond perfect frames in the experiences, challenges, and moments that don’t always make it to the feed.\n\nBecause the best journeys aren’t just about how they look…\nBut how they feel.\n\n📧 sales@unicorntoursandtravels.com\n📞 +91 99982 56465 | +91 90338 00009\n\nBhatt Nistha\n\n#TravelExperiences\n#TravelReality\n#SocialMediaImpact\n#TravelWithConfidence\n#UnicornToursAndTravels",
+      "mentions": [
+        {
+          "url": "https://www.linkedin.com/in/ACoAAB7FCYwBc6P35sJq8K_QUcDtSBcBc0cA6CU",
+          "length": 12,
+          "start": 440
+        }
+      ],
+      "attachments": [],
+      "author": {
+        "public_identifier": "unicorntoursandtravels",
+        "id": "108089183",
+        "name": "Unicorn Tours & Travels",
+        "is_company": true,
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4D0BAQGFoAfkAFj6IQ/company-logo_200_200/B4DZuXATh1K0AI-/0/1767764999510/unicorntoursandtravels_logo?e=1775692800&v=beta&t=mLUEo3ZbqqlRktSiWSuXQTlTQa1DiwOoWKl4VFoJebs"
+      },
+      "id": "7441370584585756672",
+      "is_repost": false,
+      "parsed_datetime": "2026-03-22T06:30:01.345Z"
+    },
+    {
+      "type": "POST",
+      "provider": "LINKEDIN",
+      "social_id": "urn:li:ugcPost:7437868886676451328",
+      "share_url": "https://www.linkedin.com/posts/jon-stokoe-953a0a58_togetherweareone-businesstravel-corporatetravel-activity-7437868887121154048-KbKi?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAABPjMegBPdo-EYP-DL3nhuCa7cv2rm-zXSM",
+      "date": "1w",
+      "comment_counter": 0,
+      "impressions_counter": 0,
+      "reaction_counter": 3,
+      "repost_counter": 0,
+      "permissions": {
+        "can_post_comments": true,
+        "can_react": true,
+        "can_share": true
+      },
+      "text": "Not sure what I'm banging on about with all these mentions of One Global Travel on my timeline?\n\nThen have a read of this... \n\n#TogetherWeAreOne #BusinessTravel #CorporateTravel",
+      "mentions": [
+        {
+          "url": "https://www.linkedin.com/company/one-global-travel/",
+          "length": 17,
+          "start": 62
+        }
+      ],
+      "attachments": [],
+      "author": {
+        "public_identifier": "jon-stokoe-953a0a58",
+        "id": "ACoAAAxAgM8BAqoA28kCZ6N5eqVRNWIDYAxkldw",
+        "name": "Jon Stokoe",
+        "is_company": false,
+        "headline": "Communications Manager at Brighter (part of Clarity Business Travel) and One Global Travel",
+        "profile_picture_url": "https://media.licdn.com/dms/image/v2/D4E03AQH32fCwFIyllQ/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1678980150255?e=1775692800&v=beta&t=fg_6NKymQXoNaRlONs9qjjqlLGq3vWSzeQHh1YdNfW0"
+      },
+      "id": "7437868886676451328",
+      "is_repost": true,
+      "repost_id": "7437868887121154048",
+      "parsed_datetime": "2026-03-12T14:35:31.505Z",
+      "repost_content": {
+        "id": "7437170129991462912",
+        "date": "1w",
+        "parsed_datetime": "2026-03-10T16:18:54.929Z",
+        "text": "At One Global, our mission is simple but powerful - to help businesses travel smarter, not harder 🌎 \n\nWe’re building a global community where technology, expertise and human connection come together to deliver seamless, consistent travel experiences across every market.\n\nOur vision is bold - to be the world‑leading community of corporate travel and events experts, united by collaboration, innovation and an unwavering commitment to exceptional service.\n\nTogether with our global TMC partners, we're shaping a future where global alignment meets local precision which creates real value for the businesses we support.\n\n🔗 Want to know more? Check out our website and get in touch with the team: www.oneglobaltravel.com\n\n#TogetherWeAreOne #BusinessTravel #CorporateTravel",
+        "author": {
+          "public_identifier": "one-global-travel",
+          "id": null,
+          "name": "One Global Travel",
+          "is_company": true
+        }
+      }
+    }
+  ],
+  "config": {
+    "params": {
+      "api": "classic",
+      "category": "posts",
+      "keywords": "travel"
+    }
+  },
+  "paging": {
+    "start": 0,
+    "page_count": 10,
+    "total_count": 494
+  },
+  "cursor": "eyJhY2NvdW50X2lkIjoiNmpzQ052NmZRTi1MZnk3UzF4U19vdyIsImxpbWl0IjoxMCwic3RhcnQiOjEwLCJwYXJhbXMiOnsiYXBpIjoiY2xhc3NpYyIsImNhdGVnb3J5IjoicG9zdHMiLCJrZXl3b3JkcyI6InRyYXZlbCJ9fQ=="
+}

@@ -1059,6 +1059,140 @@ function initializeSocketIO(server, customLogger) {
     socket.on('test_invite', handleInviteTest);
     socket.on('connection_request', handleConnectionRequest);
 
+    // ── Classic Post Search Handler ────────────────────────────────────────
+    const handleCPostSearch = async (input = {}) => {
+      try {
+        const normalized = normalizeWorkerEnvelope(input, 'c_post_search');
+        const payload = {
+          ...input,
+          ...normalized.data,
+          mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
+        };
+
+        const { uuid, workspaceId, userId, searchParams, mediaAccountId } = payload;
+
+        if (!uuid || !workspaceId || !userId || !searchParams || !mediaAccountId) {
+          emitWorkerEvent('c_post_search_response', mediaAccountId || socket.userId, {
+            uuid: uuid || 'unknown',
+            status: 'error',
+            message: 'Missing required fields (uuid, workspaceId, userId, searchParams, mediaAccountId)'
+          });
+          return;
+        }
+
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          emitWorkerEvent('c_post_search_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: 'Access denied to workspace'
+          });
+          return;
+        }
+
+        socketLogger.info('Classic Post Search request received', {
+          userId: socket.userId,
+          uuid,
+          mediaAccountId,
+          searchName: searchParams.name,
+          paramCount: Object.keys(searchParams).length
+        });
+
+        emitWorkerEvent('c_post_search_response', mediaAccountId, {
+          uuid,
+          status: 'searching'
+        });
+
+        const result = await manager.addTask(uuid, 'c_post_search', workspaceId, {
+          userId,
+          searchParams,
+          mediaAccountId
+        });
+
+        if (!result.success) {
+          emitWorkerEvent('c_post_search_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: result.error || 'Failed to post task to worker'
+          });
+        }
+      } catch (error) {
+        socketLogger.error('Error handling classic post search request:', error);
+        emitWorkerEvent('c_post_search_response', input?.mediaAccountId || input?.mediaAccount || socket.userId, {
+          uuid: input.uuid || 'unknown',
+          status: 'error',
+          message: 'Internal server error'
+        });
+      }
+    };
+
+    // ── Post Engagement Task Update Handler ────────────────────────────────
+    const handlePostEngagementTaskUpdate = async (input = {}) => {
+      try {
+        const normalized = normalizeWorkerEnvelope(input, 'post_engagement_task_update');
+        const payload = {
+          ...input,
+          ...normalized.data,
+          mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
+        };
+
+        const { uuid, workspaceId, userId, postEngagementSearchId, isUpdate, mediaAccountId } = payload;
+
+        if (!uuid || !workspaceId || !mediaAccountId) {
+          emitWorkerEvent('post_engagement_task_update_response', mediaAccountId || socket.userId, {
+            uuid: uuid || 'unknown',
+            status: 'error',
+            message: 'Missing required fields'
+          });
+          return;
+        }
+
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          emitWorkerEvent('post_engagement_task_update_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: 'Access denied to workspace'
+          });
+          return;
+        }
+
+        socketLogger.info('Post engagement task update received', {
+          userId: socket.userId,
+          uuid,
+          mediaAccountId,
+          postEngagementSearchId,
+          isUpdate
+        });
+
+        const result = await manager.addTask(uuid, 'post_engagement_task_update', workspaceId, {
+          userId,
+          postEngagementSearchId,
+          isUpdate: !!isUpdate,
+          mediaAccountId
+        });
+
+        if (!result.success) {
+          emitWorkerEvent('post_engagement_task_update_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: result.error || 'Failed to post task to worker'
+          });
+        } else {
+          emitWorkerEvent('post_engagement_task_update_response', mediaAccountId, {
+            uuid,
+            status: 'success',
+            message: isUpdate ? 'Post engagement task updated' : 'Post engagement task created'
+          });
+        }
+      } catch (error) {
+        socketLogger.error('Error handling post engagement task update:', error);
+        emitWorkerEvent('post_engagement_task_update_response', input?.mediaAccountId || socket.userId, {
+          uuid: input.uuid || 'unknown',
+          status: 'error',
+          message: 'Internal server error'
+        });
+      }
+    };
+
     socket.on('action:submit', async (payload = {}) => {
       socketLogger.info('action:submit received', {
         userId: socket.userId,
@@ -1097,6 +1231,12 @@ function initializeSocketIO(server, customLogger) {
           break;
         case 'generate_voice_summary':
           await handleGenerateVoiceSummary(actionPayload);
+          break;
+        case 'c_post_search':
+          await handleCPostSearch(actionPayload);
+          break;
+        case 'post_engagement_task_update':
+          await handlePostEngagementTaskUpdate(actionPayload);
           break;
         default:
           emitWorkerError(
