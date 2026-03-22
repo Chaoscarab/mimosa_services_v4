@@ -15,6 +15,8 @@ const { checkLimitAndSchedule } = require('./utilities/methods/schedulingMethods
 const { getLinkedinSearchId } = require('./utilities/jobHandlers/getLinkedinSearchId');
 const { snPeopleSearch } = require('./utilities/jobHandlers/snPeopleSearch');
 const { cPostSearch } = require('./utilities/jobHandlers/cPostSearch');
+const { cPeopleSearch } = require('./utilities/jobHandlers/cPeopleSearch');
+const { cCompanySearch } = require('./utilities/jobHandlers/cCompanySearch');
 const { apiLimitReachedCleanup } = require('./utilities/methods/apiLimitReachedCleanup');
 const { createLNPost } = require('./utilities/jobHandlers/createLNPost');
 const { sendLNInvites } = require('./utilities/jobHandlers/sendLNInvites');
@@ -41,6 +43,8 @@ function bindJobHandlers(worker) {
     worker.getLinkedinSearchId = getLinkedinSearchId.bind(worker);
     worker.snPeopleSearch = snPeopleSearch.bind(worker);
     worker.cPostSearch = cPostSearch.bind(worker);
+    worker.cPeopleSearch = cPeopleSearch.bind(worker);
+    worker.cCompanySearch = cCompanySearch.bind(worker);
     worker.createLNPost = createLNPost.bind(worker);
     worker.sendLNInvites = sendLNInvites.bind(worker);
     worker.sendLISNInvites = require('./utilities/jobHandlers/sendLISNInvites').sendLISNInvites.bind(worker);
@@ -109,6 +113,8 @@ function initializeWorkerMethods(worker) {
             'getLinkedinSearchId',
             'snPeopleSearch',
             'cPostSearch',
+            'cPeopleSearch',
+            'cCompanySearch',
             'createLNPost',
             'sendLNInvites',
             'sendLISNInvites',

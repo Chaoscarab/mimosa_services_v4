@@ -20,6 +20,8 @@ const testRunDone = require('./testRunDone');
 const generateComment = require('./generateComment');
 const inviteCleanup = require('./inviteCleanup');
 const cPostSearch = require('./cPostSearch');
+const cPeopleSearch = require('./cPeopleSearch');
+const cCompanySearch = require('./cCompanySearch');
 const postEngagement = require('./postEngagement');
 
 /**
@@ -46,6 +48,8 @@ const taskExecutors = {
     'GENERATE_COMMENT': generateComment,
     'INVITE_CLEANUP': inviteCleanup,
     'c_post_search': cPostSearch,
+    'c_people_search': cPeopleSearch,
+    'c_company_search': cCompanySearch,
     'post_engagement': postEngagement,
     'post_engagement_task_update': postEngagement
 };

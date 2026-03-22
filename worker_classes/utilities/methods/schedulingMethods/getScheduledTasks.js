@@ -292,63 +292,69 @@ async function getScheduledTasks() {
 
 
        // Schedule post engagement tasks if any active post engagement searches exist
-       let activePostEngagementQuery = {
-           text: `SELECT pes.id, pes.name, pes."formState"
-                  FROM "post_engagement_search" pes
-                  WHERE pes."mediaAccountId" = $1
-                  AND pes."isActive" = TRUE`,
-           values: [this.mediaAccountId]
-       };
-       let activePostEngagementForms = await rawQuery(activePostEngagementQuery, this.logger);
-       this.logger.info(`Found ${activePostEngagementForms.rowCount} active post engagement searches`);
+       try {
+           let activePostEngagementQuery = {
+               text: `SELECT pes.id, pes.name, pes."formState"
+                      FROM "post_engagement_search" pes
+                      WHERE pes."mediaAccountId" = $1
+                      AND pes."isActive" = TRUE`,
+               values: [this.mediaAccountId]
+           };
+           let activePostEngagementForms = await rawQuery(activePostEngagementQuery, this.logger);
+           this.logger.info(`Found ${activePostEngagementForms.rowCount} active post engagement searches`);
 
-       if (activePostEngagementForms.rowCount > 0) {
-            let api = apis.filter(api => api.api_label === "LINKEDIN_CLASSIC_PEOPLE_SEARCH")[0];
-            if (api) {
-                let apiCheck = remainingCheck(api);
-                if (apiCheck.canCall) {
-                    let algRes = await this.alogorithemScheduler(api.api_label, api.delay_min, api.delay_max, null, {
-                        limit_set_week: api.limit_set_week,
-                        limit_set_day: api.limit_set_day,
-                        limit_week: api.limit_week,
-                        limit_day: api.limit_day,
-                        calls_made_week: api.calls_made_week,
-                        calls_made_day: api.calls_made_day
-                    });
-
-                    this.logger.info('AlgorithmScheduler result for post engagement', {
-                        totalCalls: algRes.totalCalls,
-                        totalTranches: algRes.totalTranches,
-                        callsArrLength: algRes.callsArr?.length || 0
-                    });
-
-                    // Relabel tasks from LINKEDIN_CLASSIC_PEOPLE_SEARCH to post_engagement
-                    const relabeledArr = algRes.callsArr.map(tranche =>
-                        tranche.map(task => ({ ...task, type: 'post_engagement' }))
-                    );
-
-                    if (taskSchedule.length === 0) {
-                        taskSchedule = relabeledArr;
-                        this.logger.info(`Scheduled ${algRes.totalCalls} post engagement calls in ${algRes.totalTranches} tranches`);
-                    } else {
-                        relabeledArr.forEach((tranche, index) => {
-                            if (index < taskSchedule.length) {
-                                taskSchedule[index].push(...tranche);
-                            } else {
-                                taskSchedule.push(tranche);
-                            }
+           if (activePostEngagementForms.rowCount > 0) {
+                let api = apis.filter(api => api.api_label === "LINKEDIN_CLASSIC_PEOPLE_SEARCH")[0];
+                if (api) {
+                    let apiCheck = remainingCheck(api);
+                    if (apiCheck.canCall) {
+                        let algRes = await this.alogorithemScheduler(api.api_label, api.delay_min, api.delay_max, null, {
+                            limit_set_week: api.limit_set_week,
+                            limit_set_day: api.limit_set_day,
+                            limit_week: api.limit_week,
+                            limit_day: api.limit_day,
+                            calls_made_week: api.calls_made_week,
+                            calls_made_day: api.calls_made_day
                         });
-                        this.logger.info(`Merged ${algRes.totalCalls} post engagement calls into schedule`);
+
+                        this.logger.info('AlgorithmScheduler result for post engagement', {
+                            totalCalls: algRes.totalCalls,
+                            totalTranches: algRes.totalTranches,
+                            callsArrLength: algRes.callsArr?.length || 0
+                        });
+
+                        // Relabel tasks from LINKEDIN_CLASSIC_PEOPLE_SEARCH to post_engagement
+                        const relabeledArr = algRes.callsArr.map(tranche =>
+                            tranche.map(task => ({ ...task, type: 'post_engagement' }))
+                        );
+
+                        if (taskSchedule.length === 0) {
+                            taskSchedule = relabeledArr;
+                            this.logger.info(`Scheduled ${algRes.totalCalls} post engagement calls in ${algRes.totalTranches} tranches`);
+                        } else {
+                            relabeledArr.forEach((tranche, index) => {
+                                if (index < taskSchedule.length) {
+                                    taskSchedule[index].push(...tranche);
+                                } else {
+                                    taskSchedule.push(tranche);
+                                }
+                            });
+                            this.logger.info(`Merged ${algRes.totalCalls} post engagement calls into schedule`);
+                        }
+                    } else {
+                        this.logger.info('API limits prevent post engagement task scheduling', {
+                            apiLabel: api.api_label,
+                            checkResult: apiCheck
+                        });
                     }
                 } else {
-                    this.logger.info('API limits prevent post engagement task scheduling', {
-                        apiLabel: api.api_label,
-                        checkResult: apiCheck
-                    });
+                    this.logger.warn('No API method found for LINKEDIN_CLASSIC_PEOPLE_SEARCH - cannot schedule post engagement');
                 }
-            } else {
-                this.logger.warn('No API method found for LINKEDIN_CLASSIC_PEOPLE_SEARCH - cannot schedule post engagement');
-            }
+           }
+       } catch (postEngagementError) {
+           this.logger.warn('Post engagement scheduling skipped (table may not exist yet)', {
+               error: postEngagementError.message
+           });
        }
 
 

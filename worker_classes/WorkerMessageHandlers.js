@@ -64,6 +64,12 @@ async function handleGetTask(message, processor) {
             case 'c_post_search':
                 await queueCPostSearchTask(task, processor);
                 break;
+            case 'c_people_search':
+                await queueCPeopleSearchTask(task, processor);
+                break;
+            case 'c_company_search':
+                await queueCCompanySearchTask(task, processor);
+                break;
             case 'post_engagement_task_update':
                 await queuePostEngagementTaskUpdate(task, processor);
                 break;
@@ -324,6 +330,94 @@ async function queueCPostSearchTask(task, processor) {
     };
     
     processor.logger.info('Pushing post search task to impromptu queue', { taskId: task.id });
+    processor.impromptuTasks.push(impromptuTask);
+    
+    interruptCurrentTask(processor);
+    processor.triggerTaskProcessing();
+}
+
+async function queueCPeopleSearchTask(task, processor) {
+    processor.logger.info('Received classic people search task - adding to queue', { 
+        taskId: task.id,
+        searchName: task.input?.searchParams?.name || 'unnamed'
+    });
+    
+    const apiLabel = 'LINKEDIN_CLASSIC_PEOPLE_SEARCH';
+    const apiLimit = await processor.getApiMethod(apiLabel);
+    
+    if (!apiLimit) {
+        throw new Error(`No API limit found for ${apiLabel}`);
+    }
+    
+    if (apiLimit.calls_made_day >= apiLimit.limit_day) {
+        parentPort.postMessage({
+            type: "taskRejected",
+            taskId: task.id,
+            reason: "Daily API limit reached"
+        });
+        return;
+    }
+    
+    if (apiLimit.calls_made_week >= apiLimit.limit_week) {
+        parentPort.postMessage({
+            type: "taskRejected", 
+            taskId: task.id,
+            reason: "Weekly API limit reached"
+        });
+        return;
+    }
+    
+    const impromptuTask = {
+        type: 'c_people_search',
+        id: task.id,
+        input: task.input
+    };
+    
+    processor.logger.info('Pushing people search task to impromptu queue', { taskId: task.id });
+    processor.impromptuTasks.push(impromptuTask);
+    
+    interruptCurrentTask(processor);
+    processor.triggerTaskProcessing();
+}
+
+async function queueCCompanySearchTask(task, processor) {
+    processor.logger.info('Received classic company search task - adding to queue', { 
+        taskId: task.id,
+        searchName: task.input?.searchParams?.name || 'unnamed'
+    });
+    
+    const apiLabel = 'LINKEDIN_CLASSIC_PEOPLE_SEARCH';
+    const apiLimit = await processor.getApiMethod(apiLabel);
+    
+    if (!apiLimit) {
+        throw new Error(`No API limit found for ${apiLabel}`);
+    }
+    
+    if (apiLimit.calls_made_day >= apiLimit.limit_day) {
+        parentPort.postMessage({
+            type: "taskRejected",
+            taskId: task.id,
+            reason: "Daily API limit reached"
+        });
+        return;
+    }
+    
+    if (apiLimit.calls_made_week >= apiLimit.limit_week) {
+        parentPort.postMessage({
+            type: "taskRejected", 
+            taskId: task.id,
+            reason: "Weekly API limit reached"
+        });
+        return;
+    }
+    
+    const impromptuTask = {
+        type: 'c_company_search',
+        id: task.id,
+        input: task.input
+    };
+    
+    processor.logger.info('Pushing company search task to impromptu queue', { taskId: task.id });
     processor.impromptuTasks.push(impromptuTask);
     
     interruptCurrentTask(processor);
