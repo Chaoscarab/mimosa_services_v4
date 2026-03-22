@@ -1,6 +1,29 @@
 const config = require('@config');
 const { handleApiError } = require('./fetch_utilities/handleApiError');
 
+/**
+ * Transform search parameters from frontend format to API format.
+ * Frontend sends {id, label} objects; Unipile classic API expects just ID strings.
+ */
+function transformClassicSearchParams(params) {
+    if (!params) return params;
+
+    const transformed = { ...params };
+
+    // Fields that arrive as {id, label}[] from the frontend
+    const arrayObjFields = ['location', 'industry'];
+
+    arrayObjFields.forEach(field => {
+        if (Array.isArray(transformed[field])) {
+            transformed[field] = transformed[field].map(item =>
+                typeof item === 'object' && item.id ? item.id : item
+            );
+        }
+    });
+
+    return transformed;
+}
+
 const performClassicCompanySearch = async (account_id, logger, form, cursor) => {
     const maxRetries = 3;
     const delay = 3000;
@@ -14,11 +37,31 @@ const performClassicCompanySearch = async (account_id, logger, form, cursor) => 
     const endpoint = `/api/v1/linkedin/search`;
     const url = `${baseUrl}${endpoint}?account_id=${account_id}`;
 
+    // Transform form parameters from frontend format to API format
+    const transformedForm = transformClassicSearchParams(form);
+
+    // Fields to exclude from API request (form metadata, not search params)
+    const excludeFields = ['id', 'name', 'mediaAccountId', 'createdAt', 'updatedAt', 'isActive', 'formState', 'cursor'];
+
+    // Filter out metadata fields, undefined values, and empty objects/arrays
+    const cleanedParams = {};
+    if (transformedForm) {
+        Object.keys(transformedForm).forEach(key => {
+            const value = transformedForm[key];
+            if (excludeFields.includes(key)) return;
+            if (value === undefined || value === null) return;
+            if (value === '') return;
+            if (Array.isArray(value) && value.length === 0) return;
+            if (typeof value === 'boolean' && value === false) return;
+            cleanedParams[key] = value;
+        });
+    }
+
     const requestBody = {
         api: 'classic',
         category: 'companies',
         limit: config.APIs.find(api => api.label === 'LINKEDIN_CLASSIC_PEOPLE_SEARCH').results_limit,
-        ...(form || {})
+        ...cleanedParams
     };
 
     if (cursor) {

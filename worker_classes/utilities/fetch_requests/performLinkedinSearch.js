@@ -1,6 +1,39 @@
 const config = require('@config');
 const { handleApiError } = require('./fetch_utilities/handleApiError');
-//items is an array of {url: string, fileName: string}[]
+
+/**
+ * Transform search parameters from frontend format to API format.
+ * Frontend sends {id, label} objects; Unipile classic API expects just ID strings.
+ */
+function transformClassicSearchParams(params) {
+    if (!params) return params;
+
+    const transformed = { ...params };
+
+    // Fields that arrive as {id, label}[] from the frontend
+    const arrayObjFields = [
+        'location', 'industry', 'school', 'company',
+        'past_company', 'connection_of', 'followers_of', 'service'
+    ];
+
+    arrayObjFields.forEach(field => {
+        if (Array.isArray(transformed[field])) {
+            transformed[field] = transformed[field].map(item =>
+                typeof item === 'object' && item.id ? item.id : item
+            );
+        }
+    });
+
+    // Convert classic_network_distance values to numbers where applicable
+    if (Array.isArray(transformed.classic_network_distance)) {
+        transformed.classic_network_distance = transformed.classic_network_distance.map(item => {
+            const num = Number(item);
+            return isNaN(num) ? item : num;
+        });
+    }
+
+    return transformed;
+}
 
 const performLinkedinSearch = async ( account_id, logger, form, cursor) => {
     const maxRetries = 3;
@@ -17,13 +50,42 @@ const performLinkedinSearch = async ( account_id, logger, form, cursor) => {
     // account_id is passed as a query parameter, not in the body
     const url = `${baseUrl}${endpoint}?account_id=${account_id}`;
 
-    // Prepare the request body with limit, cursor, and form data
+    // Transform form parameters from frontend format to API format
+    const transformedForm = transformClassicSearchParams(form);
+
+    // Fields to exclude from API request (form metadata, not search params)
+    const excludeFields = ['id', 'name', 'mediaAccountId', 'createdAt', 'updatedAt', 'isActive', 'formState', 'cursor'];
+
+    // Filter out metadata fields, undefined values, and empty objects/arrays
+    const cleanedParams = {};
+    if (transformedForm) {
+        Object.keys(transformedForm).forEach(key => {
+            const value = transformedForm[key];
+            if (excludeFields.includes(key)) return;
+            if (value === undefined || value === null) return;
+            if (value === '') return;
+            if (Array.isArray(value) && value.length === 0) return;
+            if (typeof value === 'boolean' && value === false) return;
+            // For objects (like advanced_keywords), only include if non-empty
+            if (typeof value === 'object' && !Array.isArray(value)) {
+                const nonEmptyKeys = Object.keys(value).filter(k => value[k] !== undefined && value[k] !== null && value[k] !== '');
+                if (nonEmptyKeys.length === 0) return;
+                const cleanedObj = {};
+                nonEmptyKeys.forEach(k => { cleanedObj[k] = value[k]; });
+                cleanedParams[key] = cleanedObj;
+                return;
+            }
+            cleanedParams[key] = value;
+        });
+    }
+
+    // Prepare the request body with limit, cursor, and cleaned form data
     // api: "classic" is required by Unipile API
     const requestBody = {
         api: 'classic',
         category: 'people',
         limit: config.APIs.find(api => api.label === 'LINKEDIN_CLASSIC_PEOPLE_SEARCH').results_limit,
-        ...(form || {})
+        ...cleanedParams
     };
 
     // Add cursor if present

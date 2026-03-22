@@ -14,11 +14,26 @@ const performClassicPostSearch = async (account_id, logger, form, cursor) => {
     const endpoint = `/api/v1/linkedin/search`;
     const url = `${baseUrl}${endpoint}?account_id=${account_id}`;
 
+    // Fields to exclude from API request (form metadata, not search params)
+    const excludeFields = ['id', 'name', 'mediaAccountId', 'createdAt', 'updatedAt', 'isActive', 'formState', 'cursor'];
+
+    const cleanedParams = {};
+    if (form) {
+        Object.keys(form).forEach(key => {
+            const value = form[key];
+            if (excludeFields.includes(key)) return;
+            if (value === undefined || value === null) return;
+            if (value === '') return;
+            if (Array.isArray(value) && value.length === 0) return;
+            cleanedParams[key] = value;
+        });
+    }
+
     const requestBody = {
         api: 'classic',
         category: 'posts',
         limit: config.APIs.find(api => api.label === 'LINKEDIN_CLASSIC_PEOPLE_SEARCH').results_limit,
-        ...(form || {})
+        ...cleanedParams
     };
 
     if (cursor) {
