@@ -29,6 +29,23 @@ const performClassicPostSearch = async (account_id, logger, form, cursor) => {
         });
     }
 
+    // Merge 'author' into 'posted_by' — the Unipile API uses posted_by.member/company
+    // to filter by post author; it does not recognise a separate 'author' field.
+    if (cleanedParams.author) {
+        const author = cleanedParams.author;
+        const postedBy = cleanedParams.posted_by || {};
+
+        if (Array.isArray(author.member) && author.member.length > 0) {
+            postedBy.member = [...new Set([...(postedBy.member || []), ...author.member])];
+        }
+        if (Array.isArray(author.company) && author.company.length > 0) {
+            postedBy.company = [...new Set([...(postedBy.company || []), ...author.company])];
+        }
+
+        cleanedParams.posted_by = postedBy;
+        delete cleanedParams.author;
+    }
+
     const requestBody = {
         api: 'classic',
         category: 'posts',
