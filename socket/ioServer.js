@@ -7,6 +7,8 @@ const shutdownState = require('../utilities/shutdown');
 const { rawQuery } = require('../utilities/database/postgres/queries/CorePgCRUD');
 const Anthropic = require('@anthropic-ai/sdk');
 const { analyzeProfile } = require('../chatbot/llm/profileAnalyzer');
+const { rankPostsByRelevance } = require('../worker_classes/utilities/llm/postRelevanceRanker');
+const { generateTestComment } = require('../worker_classes/utilities/llm/testCommentGenerator');
 
 // Lazy-initialized Anthropic client — deferred until first use so env vars
 // are guaranteed to be loaded by the config system.
@@ -1325,6 +1327,133 @@ function initializeSocketIO(server, customLogger) {
       }
     };
 
+    // ── Test Rank Posts Handler ──────────────────────────────────────────────
+    // Runs directly in the socket process (LLM only, no Unipile).
+    const handleTestRankPosts = async (input = {}) => {
+      try {
+        const normalized = normalizeWorkerEnvelope(input, 'test_rank_posts');
+        const payload = {
+          ...input,
+          ...normalized.data,
+          mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
+        };
+
+        const { uuid, workspaceId, mediaAccountId, posts, backgroundSummary, intent } = payload;
+
+        if (!uuid || !workspaceId || !mediaAccountId) {
+          emitWorkerEvent('test_rank_posts_response', mediaAccountId || socket.userId, {
+            uuid: uuid || 'unknown', status: 'error',
+            message: 'Missing required fields (uuid, workspaceId, mediaAccountId)'
+          });
+          return;
+        }
+
+        if (!Array.isArray(posts) || posts.length === 0) {
+          emitWorkerEvent('test_rank_posts_response', mediaAccountId, {
+            uuid, status: 'error', message: 'No posts provided to rank'
+          });
+          return;
+        }
+
+        if (!backgroundSummary || !intent) {
+          emitWorkerEvent('test_rank_posts_response', mediaAccountId, {
+            uuid, status: 'error', message: 'backgroundSummary and intent are required'
+          });
+          return;
+        }
+
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          emitWorkerEvent('test_rank_posts_response', mediaAccountId, {
+            uuid, status: 'error', message: 'Access denied to workspace'
+          });
+          return;
+        }
+
+        emitWorkerEvent('test_rank_posts_response', mediaAccountId, { uuid, status: 'processing' });
+
+        const result = await rankPostsByRelevance(
+          getAnthropicClient(), posts, backgroundSummary, intent, socketLogger
+        );
+
+        if (result.success) {
+          emitWorkerEvent('test_rank_posts_response', mediaAccountId, {
+            uuid, status: 'success', ranked: result.ranked
+          });
+        } else {
+          emitWorkerEvent('test_rank_posts_response', mediaAccountId, {
+            uuid, status: 'error', message: result.error || 'Ranking failed'
+          });
+        }
+      } catch (error) {
+        socketLogger.error('Error handling test rank posts:', error);
+        emitWorkerEvent('test_rank_posts_response', input?.mediaAccountId || socket.userId, {
+          uuid: input?.uuid || 'unknown', status: 'error', message: 'Internal server error'
+        });
+      }
+    };
+
+    // ── Test Generate Comment Handler ───────────────────────────────────────
+    // Runs directly in the socket process (LLM only, no Unipile).
+    const handleTestGenerateComment = async (input = {}) => {
+      try {
+        const normalized = normalizeWorkerEnvelope(input, 'test_generate_comment');
+        const payload = {
+          ...input,
+          ...normalized.data,
+          mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
+        };
+
+        const { uuid, workspaceId, mediaAccountId, post, styleSummary, backgroundSummary, intent } = payload;
+
+        if (!uuid || !workspaceId || !mediaAccountId) {
+          emitWorkerEvent('test_generate_comment_response', mediaAccountId || socket.userId, {
+            uuid: uuid || 'unknown', status: 'error',
+            message: 'Missing required fields (uuid, workspaceId, mediaAccountId)'
+          });
+          return;
+        }
+
+        if (!post || !styleSummary || !backgroundSummary || !intent) {
+          emitWorkerEvent('test_generate_comment_response', mediaAccountId, {
+            uuid, status: 'error',
+            message: 'post, styleSummary, backgroundSummary, and intent are all required'
+          });
+          return;
+        }
+
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          emitWorkerEvent('test_generate_comment_response', mediaAccountId, {
+            uuid, status: 'error', message: 'Access denied to workspace'
+          });
+          return;
+        }
+
+        emitWorkerEvent('test_generate_comment_response', mediaAccountId, { uuid, status: 'processing' });
+
+        const postAuthor = post.author || { name: 'Unknown', headline: '' };
+        const postContent = post.text || '';
+
+        const result = await generateTestComment(
+          getAnthropicClient(), postContent, postAuthor, styleSummary, backgroundSummary, intent, socketLogger
+        );
+
+        if (result.success) {
+          emitWorkerEvent('test_generate_comment_response', mediaAccountId, {
+            uuid, status: 'success', comment: result.comment
+          });
+        } else {
+          emitWorkerEvent('test_generate_comment_response', mediaAccountId, {
+            uuid, status: 'error', message: result.error || 'Comment generation failed'
+          });
+        }
+      } catch (error) {
+        socketLogger.error('Error handling test generate comment:', error);
+        emitWorkerEvent('test_generate_comment_response', input?.mediaAccountId || socket.userId, {
+          uuid: input?.uuid || 'unknown', status: 'error', message: 'Internal server error'
+        });
+      }
+    };
+
     socket.on('action:submit', async (payload = {}) => {
       socketLogger.info('action:submit received', {
         userId: socket.userId,
@@ -1375,6 +1504,12 @@ function initializeSocketIO(server, customLogger) {
           break;
         case 'post_engagement_task_update':
           await handlePostEngagementTaskUpdate(actionPayload);
+          break;
+        case 'test_rank_posts':
+          await handleTestRankPosts(actionPayload);
+          break;
+        case 'test_generate_comment':
+          await handleTestGenerateComment(actionPayload);
           break;
         default:
           emitWorkerError(
