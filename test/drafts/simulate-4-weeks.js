@@ -3,7 +3,7 @@
  * Simulates worker behavior over 28 days with configurable scenarios
  */
 
-const { alogorithemScheduler } = require('../../worker_classes/utilities/methods/schedulingMethods/algorithmScheduler');
+const { alogorithemScheduler } = require('../../worker_classes/utilities/methods/schedulingMethods/scheduling_methods_alpha/algorithmScheduler');
 
 // Mock configuration
 const SIMULATION_CONFIG = {

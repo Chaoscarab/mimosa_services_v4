@@ -49,7 +49,7 @@ class ClientWorker extends EventEmitter {
         
         // Methods will be initialized in start()
         this.getApiMethod = null;
-        this.alogorithemScheduler = null;
+        this.algorithmSchedulerBeta = null;
     }
 
 

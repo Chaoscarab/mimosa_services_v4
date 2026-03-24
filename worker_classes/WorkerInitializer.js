@@ -8,10 +8,9 @@ const { apiSyncMethod } = require('./utilities/methods/apiManagementMethods/apiS
 const { notificationSyncMethod } = require('./utilities/methods/notificationManagementMethods/notificationSyncMethod');
 const { notificationPullMethod } = require('./utilities/methods/notificationManagementMethods/notificationPullMethod');
 const { notificationCleanupMethod } = require('./utilities/methods/notificationManagementMethods/notificationCleanupMethod');
-const { getScheduledTasks } = require('./utilities/methods/schedulingMethods/getScheduledTasks');
-const { alogorithemScheduler } = require('./utilities/methods/schedulingMethods/algorithmScheduler');
+const { getScheduledTasksBeta } = require('./utilities/methods/schedulingMethods/getScheduledTasks');
+const { algorithmSchedulerBeta, _scheduleLightWeekend, _computeDailyQuotas, _computeCallsForDay, _computeTimeWindow, _computeTrancheCount, _fillTranches } = require('./utilities/methods/schedulingMethods/algorithmScheduler');
 const { getApiMethod } = require('./utilities/methods/apiManagementMethods/apiCrudMethods');
-const { checkLimitAndSchedule } = require('./utilities/methods/schedulingMethods/checkLimitAndSchedule');
 const { getLinkedinSearchId } = require('./utilities/jobHandlers/getLinkedinSearchId');
 const { snPeopleSearch } = require('./utilities/jobHandlers/snPeopleSearch');
 const { cPostSearch } = require('./utilities/jobHandlers/cPostSearch');
@@ -62,11 +61,16 @@ function bindJobHandlers(worker) {
  * @param {Object} worker - The ClientWorker instance
  */
 function bindManagementMethods(worker) {
-    worker.getScheduledTasks = getScheduledTasks.bind(worker);
+    worker.getScheduledTasks = getScheduledTasksBeta.bind(worker);
     worker.apiLimitReachedCleanup = apiLimitReachedCleanup.bind(worker);
-    worker.alogorithemScheduler = alogorithemScheduler.bind(worker);
+    worker.algorithmSchedulerBeta = algorithmSchedulerBeta.bind(worker);
+    worker._scheduleLightWeekend = _scheduleLightWeekend.bind(worker);
+    worker._computeDailyQuotas = _computeDailyQuotas.bind(worker);
+    worker._computeCallsForDay = _computeCallsForDay.bind(worker);
+    worker._computeTimeWindow = _computeTimeWindow.bind(worker);
+    worker._computeTrancheCount = _computeTrancheCount.bind(worker);
+    worker._fillTranches = _fillTranches.bind(worker);
     worker.getApiMethod = getApiMethod.bind(worker);
-    worker.checkLimitAndSchedule = checkLimitAndSchedule.bind(worker);
     worker.notificationCleanup = notificationCleanupMethod().bind(worker);
 }
 
@@ -129,7 +133,13 @@ function initializeWorkerMethods(worker) {
         managementMethods: [
             'getScheduledTasks',
             'apiLimitReachedCleanup',
-            'alogorithemScheduler',
+            'algorithmSchedulerBeta',
+            '_scheduleLightWeekend',
+            '_computeDailyQuotas',
+            '_computeCallsForDay',
+            '_computeTimeWindow',
+            '_computeTrancheCount',
+            '_fillTranches',
             'getApiMethod',
             'notificationCleanup'
         ],

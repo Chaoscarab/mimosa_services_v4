@@ -1,353 +1,543 @@
 
+/**
+ * algorithmScheduler (Beta) — Unified multi-task scheduler
+ * 
+ * Instead of scheduling one API at a time, this scheduler receives ALL active
+ * task types simultaneously and fills tranches with a mixed set of tasks.
+ * 
+ * Design:
+ *   1. Compute day-of-week skip chance using aggregate weekly progress
+ *   2. Determine how many calls to schedule today per task type
+ *   3. Calculate the working time window (startTime → endTime minus wake_up delay)
+ *   4. Distribute ALL task types across tranches, interleaving them randomly
+ *   5. Return a single unified schedule (array of tranche arrays)
+ * 
+ * Each tranche is a mixed bag of tasks from different APIs, ordered randomly.
+ * The output format is identical to the old scheduler: 
+ *   { callsArr: Array<Array<{type, calls, ...}>>, totalCalls, totalTranches }
+ * 
+ * This function is called with `this` bound to the worker instance.
+ */
+
 let config;
 try {
     config = require('@config');
 } catch {
-    console.warn('Config not found, using mock config for testing');
     config = {
         tranch: {
-            maxLength: 150, // 150 minutes
-            maxCount: 5     // 5 tranches per day
-        }
+            maxLength: 150,
+            maxCount: 5,
+            startTime: '08:00',
+            endTime: '19:00',
+            sleepLengthMin: 3600000,
+            sleepLengthMax: 10800000,
+            weekendChance: 0.08,
+            weekendMaxPercent: 0.15,
+            fridayMaxMultiplier: 1.5,
+            earlyExitThreshold: 0.80,
+            earlyExitChance: 0.12,
+        },
+        APIs: []
     };
 }
-async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride = null, usageOverride = null){ 
-    //console.log(`Running alogorithemScheduler for ${apiID} with delayMin: ${delayMin}, delayMax: ${delayMax}`);
-    
-    try{
-        const options = usageOverride ? usageOverride : {limit_set_week: null, limit_set_day: null,limit_week: 200, limit_day: 80, calls_made_week: 0, calls_made_day: 0}
-        
-        // Find the API config to get authoritative limit values
-        const apiConfig = config.APIs?.find(api => api.label === apiID);
-        
-        const usage = {
-            // Prefer config values over database values for limits
-            limit_week: options.limit_set_week ? options.limit_set_week : (apiConfig?.limit_week ?? options.limit_week),
-            limit_day: options.limit_set_day ? options.limit_set_day : (apiConfig?.limit_day ?? options.limit_day),
-            calls_made_week: options.calls_made_week,
-            calls_made_day: options.calls_made_day,
-        };
-        
-        // Log if we're using config override
-        if (apiConfig && (apiConfig.limit_week !== options.limit_week || apiConfig.limit_day !== options.limit_day)) {
-            this.logger.info(`Using config limits for ${apiID}: day=${apiConfig.limit_day} (db: ${options.limit_day}), week=${apiConfig.limit_week} (db: ${options.limit_week})`);
-        }
-        
+
+const { dailySkipChanceCalculator, DAY_WEIGHTS } = require('./dailySkipChanceCalculator');
+
+/**
+ * @param {Array<Object>} taskInputs - Array of task descriptors:
+ *   {
+ *     apiLabel: string,           // e.g. 'LINKEDIN_SALES_NAVIGATOR_MESSAGE'
+ *     taskType: string,           // task type string for the schedule, e.g. 'INVITE_CLEANUP' or 'post_engagement'
+ *     delayMin: number,           // ms
+ *     delayMax: number,           // ms
+ *     limitDay: number,
+ *     limitWeek: number,
+ *     callsMadeDay: number,
+ *     callsMadeWeek: number,
+ *     weekConstrained: boolean,   // whether weekly limit is meaningful for pacing
+ *   }
+ * @param {number|null} dayOfWeekOverride - For testing: override day of week (0=Sun)
+ * @returns {{ callsArr: Array<Array<Object>>, totalCalls: number, totalTranches: number }}
+ */
+async function algorithmSchedulerBeta(taskInputs, dayOfWeekOverride = null) {
+    try {
         const date = new Date();
-        let dayOfWeek = dayOfWeekOverride ? dayOfWeekOverride : date.getDay();
-        
-        if(dayOfWeek === 0){
-            this.logger.info(`Sunday - start_week_cleanup scheduled`);
-            
-            let callsArr = [[{type: "start_week_cleanup", calls: 1}]];
-            
-            if(this.testId && config.dev.timeOutOverride){
-                callsArr.push([{type: "test_run_done", calls: 1}]);
-                this.logger.info(`Added test_run_done after start_week_cleanup for test worker`);
-            }
+        const dayOfWeek = dayOfWeekOverride !== null ? dayOfWeekOverride : date.getDay();
 
-            return {callsArr: callsArr, totalCalls: 1, totalTranches: callsArr.length}
+        // ── Sunday: cleanup only ────────────────────────────────────────
+        if (dayOfWeek === 0) {
+            this.logger.info('Sunday — scheduling start_week_cleanup only');
+            const callsArr = [[{ type: 'start_week_cleanup', calls: 1 }]];
+            if (this.testId && config.dev.timeOutOverride) {
+                callsArr.push([{ type: 'test_run_done', calls: 1 }]);
+            }
+            return { callsArr, totalCalls: 1, totalTranches: callsArr.length };
         }
 
-        if(dayOfWeek > 5){ 
-            // Saturday (6): small chance of a light session
+        // ── Weekend (Saturday): light session chance ────────────────────
+        if (dayOfWeek > 5) {
             if (dayOfWeek === 6 && Math.random() < (config.tranch.weekendChance || 0.08)) {
-                const weekendMax = Math.ceil(usage.limit_day * (config.tranch.weekendMaxPercent || 0.15));
-                const weekendCalls = Math.max(1, Math.floor(Math.random() * weekendMax) + 1);
-                this.logger.info(`Saturday light session: scheduling ${weekendCalls} calls (max ${weekendMax})`);
-                // Fall through to normal scheduling with reduced quota
-                // We'll use weekendCalls as both min and max
-                let callsArr = [[{type: apiID, calls: weekendCalls}]];
-                
-                if(this.testId && config.dev.timeOutOverride){
-                    callsArr.push([{type: "test_run_done", calls: 1}]);
-                }
-                
-                return {callsArr: callsArr, totalCalls: weekendCalls, totalTranches: 1};
+                return this._scheduleLightWeekend(taskInputs);
             }
-            
-            this.logger.info(`Weekend day ${dayOfWeek} - no tasks scheduled`);
-            
-            let callsArr = [];
-            let totalCalls = 0;
-            if(this.testId && config.dev.timeOutOverride){
-                callsArr = [[{type: "test_run_done", calls: 1}]];
-                totalCalls = 1;
-                this.logger.info(`Added test_run_done for weekend (no other tasks)`);
-            } else {
-                callsArr = [[]];
-            }
-
-            return {callsArr: callsArr, totalCalls: totalCalls, totalTranches: callsArr.length}
-
+            this.logger.info(`Weekend day ${dayOfWeek} — no tasks scheduled`);
+            const callsArr = this.testId && config.dev.timeOutOverride
+                ? [[{ type: 'test_run_done', calls: 1 }]]
+                : [[]];
+            return { callsArr, totalCalls: 0, totalTranches: callsArr.length };
         }
 
+        // ── Weekday: unified scheduling ─────────────────────────────────
 
+        // 1. Compute per-type daily quotas
+        const typePlans = this._computeDailyQuotas(taskInputs, dayOfWeek);
 
-        const daysRemaining = Math.max(1, 6 - dayOfWeek);
-        const remainingWeeklyQuota = usage.limit_week - usage.calls_made_week;
-        const remainingDailyQuota = usage.limit_day - usage.calls_made_day;
-        
-        // Log current state for debugging
-        this.logger.info(`Scheduler state: Day ${dayOfWeek}, Daily: ${usage.calls_made_day}/${usage.limit_day}, Weekly: ${usage.calls_made_week}/${usage.limit_week}, Remaining: ${remainingDailyQuota} daily, ${remainingWeeklyQuota} weekly`);
-        
-        // Calculate the absolute maximum we can schedule today (hard limit)
-        const todaysMax = Math.min(remainingDailyQuota, remainingWeeklyQuota);
-        
-        // Check if we have any quota left
-        if(todaysMax <= 0) {
-            this.logger.info(`No quota remaining (daily: ${remainingDailyQuota}, weekly: ${remainingWeeklyQuota})`);
-            return {callsArr: [], totalCalls: 0, totalTranches: 0};
-        }
-        
-        // Calculate target for weekly goal
-        const weeklyProgress = usage.calls_made_week / usage.limit_week;
-        const expectedProgress = (dayOfWeek - 1) / 5; // Expected progress by end of yesterday
-        
-        // Calculate minimum needed to stay on track (but never exceed todaysMax)
-        let minimumForWeeklyTarget = Math.ceil(remainingWeeklyQuota / daysRemaining);
-        minimumForWeeklyTarget = Math.min(minimumForWeeklyTarget, todaysMax); // Cannot exceed max
-        
-        // Calculate today's minimum (also bounded by todaysMax)
-        let todaysMinimum = Math.min(minimumForWeeklyTarget, todaysMax);
-        
-        // Adjust minimum if behind schedule (but still respect todaysMax)
-        if (weeklyProgress < expectedProgress * 0.9 && todaysMinimum < todaysMax) {
-            // Try to catch up, but only within available quota
-            const catchUpBoost = Math.min(
-                Math.ceil(todaysMinimum * 0.2), // 20% boost
-                todaysMax - todaysMinimum // Available headroom
-            );
-            todaysMinimum = todaysMinimum + catchUpBoost;
-            this.logger.info(`Behind schedule (${(weeklyProgress * 100).toFixed(1)}% vs ${(expectedProgress * 100).toFixed(1)}%) - boosting minimum by ${catchUpBoost} to ${todaysMinimum}`);
-        }
-        
-        // Enhanced skip chance calculation (only if ahead of schedule)
-        let skipChance = 0;
-        if (weeklyProgress > expectedProgress * 1.1) {
-            const minNeeded = Math.ceil(remainingWeeklyQuota / daysRemaining);
-            if (minNeeded < remainingDailyQuota * 0.5) {
-                skipChance = 0.15; // Max 15% skip chance when well ahead
-            }
-        }
-        
-        // Special case: Friday - catch up but cap at fridayMaxMultiplier × daily limit
-        if (dayOfWeek === 5 && remainingWeeklyQuota > 0) {
-            skipChance = 0; // Never skip Friday
-            const fridayCap = Math.ceil(usage.limit_day * (config.tranch.fridayMaxMultiplier || 1.5));
-            todaysMinimum = Math.min(todaysMax, fridayCap);
-            this.logger.info(`Friday - capped minimum at ${todaysMinimum} (cap: ${fridayCap}, max: ${todaysMax})`);
+        if (typePlans.length === 0) {
+            this.logger.info('No tasks to schedule today (all quotas exhausted)');
+            const callsArr = this.testId && config.dev.timeOutOverride
+                ? [[{ type: 'test_run_done', calls: 1 }]]
+                : [];
+            return { callsArr, totalCalls: 0, totalTranches: 0 };
         }
 
-        let randomNum = Math.random();
-        if(randomNum < skipChance){
-            this.logger.info(`Skipping today (ahead of schedule, skip chance: ${(skipChance * 100).toFixed(1)}%)`);
-            return {callsArr: [], totalCalls: 0, totalTranches: 0};
+        // 2. Aggregate skip chance
+        const skipInput = typePlans.map(p => ({
+            apiLabel: p.apiLabel,
+            limitDay: p.limitDay,
+            limitWeek: p.limitWeek,
+            callsMadeDay: p.callsMadeDay,
+            callsMadeWeek: p.callsMadeWeek,
+        }));
+        const skipResult = dailySkipChanceCalculator(skipInput, dayOfWeek);
+        this.logger.info(`Daily skip check`, {
+            skipChance: (skipResult.skipChance * 100).toFixed(1) + '%',
+            reason: skipResult.reason,
+            aggregateProgress: (skipResult.aggregateProgress * 100).toFixed(1) + '%',
+            expectedProgress: (skipResult.expectedProgress * 100).toFixed(1) + '%',
+            dayWeight: skipResult.dayWeight,
+        });
+
+        if (Math.random() < skipResult.skipChance) {
+            this.logger.info(`Skipping today (${skipResult.reason}, chance: ${(skipResult.skipChance * 100).toFixed(1)}%)`);
+            return { callsArr: [], totalCalls: 0, totalTranches: 0 };
         }
 
-        // Schedule calls for today (always between todaysMinimum and todaysMax)
-        let callsScheduledForDay;
-        if (todaysMinimum >= todaysMax) {
-            // No range, use max
-            callsScheduledForDay = todaysMax;
-        } else {
-            // Random between min and max (both are safe, bounded by weekly/daily limits)
-            callsScheduledForDay = Math.floor(Math.random() * (todaysMax - todaysMinimum + 1)) + todaysMinimum;
-        }
-        
-        this.logger.info(`Scheduling ${callsScheduledForDay} calls today (range: ${todaysMinimum}-${todaysMax})`);
-        
-        // Rest of your code stays the same...
-        const tranchDurationMs = config.tranch.maxLength * 60 * 1000;
-        const averageDelayMs = (delayMin + delayMax) / 2;
-        const maxCallsPerTranch = Math.floor(tranchDurationMs / averageDelayMs);
-        
-        this.logger.info(`Tranch calculation: duration=${config.tranch.maxLength}min, avgDelay=${averageDelayMs}ms, maxCallsPerTranch=${maxCallsPerTranch}`);
-
-        const minTranches = Math.ceil(callsScheduledForDay / maxCallsPerTranch);
-        const maxTranches = Math.min(config.tranch.maxCount, callsScheduledForDay);
-        
-
-        let callsArr = [];
-        let callsScheduled = 0;
-        let tranchesScheduled = 0;
-        
-        let tranchesAlloted = Math.min(
-            config.tranch.maxCount,
-            Math.max(minTranches, Math.floor(Math.random() * (maxTranches - minTranches + 1)) + minTranches)
-        );
-
-        // End-time boundary: reduce tranches if they'd run past endTime
-        if (config.tranch.endTime) {
-            const timezone = process.env.DAILY_PROCESS_TIMEZONE || 'America/New_York';
-            const now = new Date();
-            const localTimeString = now.toLocaleString('en-US', { timeZone: timezone, hour12: false, hour: '2-digit', minute: '2-digit' });
-            const [currentHour, currentMinute] = localTimeString.split(':').map(Number);
-            const [endHour, endMinute] = config.tranch.endTime.split(':').map(Number);
-            
-            let effectiveCurrentMinutes = currentHour * 60 + currentMinute;
-            const endTimeMinutes = endHour * 60 + endMinute;
-            
-            // If before startTime, work doesn't begin until startTime — use that as effective "now"
-            if (config.tranch.startTime) {
-                const [startH, startM] = config.tranch.startTime.split(':').map(Number);
-                effectiveCurrentMinutes = Math.max(effectiveCurrentMinutes, startH * 60 + startM);
-            }
-            
-            const remainingMinutes = endTimeMinutes - effectiveCurrentMinutes;
-            
-            if (remainingMinutes <= 0) {
-                this.logger.info(`Past end time ${config.tranch.endTime} (${timezone}) - no tasks scheduled`);
-                return {callsArr: [], totalCalls: 0, totalTranches: 0};
-            }
-            
-            // Estimate time per tranch: maxLength + average inter-tranch sleep
-            const avgSleepMinutes = ((config.tranch.sleepLengthMin + config.tranch.sleepLengthMax) / 2) / 60000;
-            const timePerTranch = config.tranch.maxLength + avgSleepMinutes;
-            // Last tranche doesn't need a trailing sleep, so available time = remaining + avgSleep
-            const maxFittingTranches = Math.max(1, Math.floor((remainingMinutes + avgSleepMinutes) / timePerTranch));
-            
-            if (maxFittingTranches < tranchesAlloted) {
-                this.logger.info(`End-time boundary: reducing tranches from ${tranchesAlloted} to ${maxFittingTranches} to finish before ${config.tranch.endTime}`);
-                tranchesAlloted = maxFittingTranches;
-            }
+        // 3. Determine working time window and max tranches
+        const { maxTranches, isBeforeStart, wakeUpMs } = this._computeTimeWindow(dayOfWeek);
+        if (maxTranches <= 0) {
+            this.logger.info('Past end time — no tasks scheduled');
+            return { callsArr: [], totalCalls: 0, totalTranches: 0 };
         }
 
-        this.logger.info(`Tranches: alloted=${tranchesAlloted}, min=${minTranches}, max=${maxTranches}, callsScheduledForDay=${callsScheduledForDay}`);
-
-
-
-        for(let i = 0; i < config.tranch.maxCount; i++){
-            const callsRemaining = callsScheduledForDay - callsScheduled;
-            const tranchesRemaining = tranchesAlloted - tranchesScheduled;
-            const slotsRemaining = config.tranch.maxCount - i;
-            
-            this.logger.debug(`Tranch ${i}: callsRemaining=${callsRemaining}, tranchesRemaining=${tranchesRemaining}, slotsRemaining=${slotsRemaining}, callsScheduled=${callsScheduled}, tranchesScheduled=${tranchesScheduled}`);
-            
-            if(tranchesRemaining <= 0 || callsRemaining <= 0){
-                callsArr.push([]); // Empty array for skipped tranche
-                this.logger.debug(`Tranch ${i}: Skipped (no tranches or calls remaining)`);
-                continue;
-            }
-
-            // Use slotsRemaining (not tranchesRemaining) to calculate skip probability
-            // so we never skip more slots than we can afford
-            const maxSkippableSlots = Math.max(0, slotsRemaining - tranchesRemaining);
-            const skipProbability = slotsRemaining > 0 ? maxSkippableSlots / slotsRemaining : 0;
-            
-
-            let randomNum = Math.random();
-            this.logger.debug(`Tranch ${i}: skipProb=${skipProbability}, random=${randomNum}, maxSkippableSlots=${maxSkippableSlots}`);
-            
-            if(randomNum < skipProbability && maxSkippableSlots > 0){
-                callsArr.push([]); // Empty array for skipped tranche
-                this.logger.debug(`Tranch ${i}: Randomly skipped`);
-                continue;
-            }
-
-            let messageMin, messageMax;
-            
-            if(callsRemaining <= 0) {
-                messageMin = messageMax = 0;
-            } else {
-                const avgCallsNeededPerRemainingTranche = Math.ceil(callsRemaining / tranchesRemaining);
-                messageMin = Math.max(0, avgCallsNeededPerRemainingTranche);
-                // Cap max at 1.5x the fair share to prevent early tranches from hogging calls
-                messageMax = Math.min(maxCallsPerTranch, callsRemaining, Math.ceil(avgCallsNeededPerRemainingTranche * 1.5));
-                messageMin = Math.min(messageMin, messageMax);
-            }
-
-
-
-            if(messageMax > 0) {
-                let callsThisTranch = Math.floor(Math.random() * (messageMax - messageMin + 1)) + messageMin;
-                this.logger.debug(`Tranch ${i}: Scheduling ${callsThisTranch} calls (min=${messageMin}, max=${messageMax})`);
-                callsArr.push([{type: apiID, calls: callsThisTranch}]); // Wrap object in array
-                callsScheduled += callsThisTranch;
-                tranchesScheduled++;
-            } else {
-                this.logger.debug(`Tranch ${i}: messageMax=0, skipping`);
-                callsArr.push([]); // Empty array for skipped tranche
-            }
+        // 4. Decide how many calls per type today
+        for (const plan of typePlans) {
+            plan.callsToday = this._computeCallsForDay(plan, dayOfWeek);
         }
-        
-        // NOTE: wake_up injection is handled centrally in getScheduledTasks, not here,
-        // to avoid duplicate wake_ups when multiple schedulers are merged.
 
-        if(this.testId && config.dev.timeOutOverride){
-            let lastParentIndex = callsArr.length - 1;
-            if(lastParentIndex >= 0){
-                // Add test_run_done job to the end of the last tranche
-                callsArr[lastParentIndex].push({type: "test_run_done", calls: 1});
-                this.logger.info(`Added test_run_done job to end of last tranche for test run`);
-            }
+        const totalCallsPlanned = typePlans.reduce((s, p) => s + p.callsToday, 0);
+        this.logger.info(`Planning ${totalCallsPlanned} total calls across ${typePlans.length} task types`, {
+            breakdown: typePlans.map(p => `${p.taskType}:${p.callsToday}`)
+        });
+
+        // 5. Determine how many tranches to use
+        const trancheCount = this._computeTrancheCount(typePlans, maxTranches);
+
+        // 6. Fill tranches
+        const callsArr = this._fillTranches(typePlans, trancheCount);
+
+        // 7. Inject wake_up if before start time
+        if (isBeforeStart && wakeUpMs > 0 && callsArr.length > 0) {
+            callsArr[0].unshift({ type: 'wake_up', calls: 1, waiting: wakeUpMs });
         }
-        this.logger.info(`Scheduled ${callsScheduled} calls in ${tranchesScheduled} tranches for worker: ${JSON.stringify({callsArr: callsArr, totalCalls: callsScheduled, totalTranches: tranchesScheduled})}`);
-        return {callsArr: callsArr, totalCalls: callsScheduled, totalTranches: tranchesScheduled};
-        
-    }catch(e){
-        this.logger.info('Error in algorithmScheduler:', e);
+
+        // 8. Append test_run_done if needed
+        if (this.testId && config.dev.timeOutOverride && callsArr.length > 0) {
+            callsArr[callsArr.length - 1].push({ type: 'test_run_done', calls: 1 });
+        }
+
+        const totalCalls = typePlans.reduce((s, p) => s + p.callsToday, 0);
+        const activeTranches = callsArr.filter(t => t.some(task => 
+            !['wake_up', 'test_run_done', 'start_week_cleanup'].includes(task.type)
+        )).length;
+
+        this.logger.info(`Unified schedule: ${totalCalls} calls in ${activeTranches} active tranches (${callsArr.length} total including spacers)`, {
+            schedule: callsArr.map((t, i) => `T${i}: [${t.map(tk => `${tk.type}:${tk.calls}`).join(', ')}]`)
+        });
+
+        return { callsArr, totalCalls, totalTranches: activeTranches };
+
+    } catch (e) {
+        this.logger.error('Error in algorithmSchedulerBeta:', e);
         throw e;
     }
 }
 
-// FIX: Properly track weekly usage between days
-// Uncomment to test scheduler
-/* async function testScheduler(){
-    let limit_week = 180
-    let usage = {limit_week: limit_week, limit_day: 80, calls_made_week: 0, calls_made_day: 0};
-    
-    console.log('\n=== WEEKLY SIMULATION ===');
-    
-    // Monday
-    usage.calls_made_day = 0; // Reset daily counter
-    let monday = await alogorithemScheduler("connectionRequests", 60000, 600000, 1, usage); // Pass usage directly, not spread
-    usage.calls_made_week += monday.totalCalls;
-   
-    usage.limit_week = Math.floor(Math.random() * 10) + limit_week; // 10% chance to increase weekly limit
-    
-    // Tuesday  
-    usage.calls_made_day = 0; // Reset daily counter
-    let tuesday = await alogorithemScheduler("connectionRequests", 60000, 600000, 2, usage); // Pass usage directly
-    usage.calls_made_week += tuesday.totalCalls;
-   
-    // Wednesday
-    usage.calls_made_day = 0; // Reset daily counter  
-    let wednesday = await alogorithemScheduler("connectionRequests", 60000, 600000, 3, usage); // Pass usage directly
-    usage.calls_made_week += wednesday.totalCalls;
-   
-    // Thursday
-    usage.calls_made_day = 0; // Reset daily counter
-    let thursday = await alogorithemScheduler("connectionRequests", 60000, 600000, 4, usage); // Pass usage directly
-    usage.calls_made_week += thursday.totalCalls;
-  
-    // Friday
-    usage.calls_made_day = 0; // Reset daily counter
-    let friday = await alogorithemScheduler("connectionRequests", 60000, 600000, 5, usage); // Pass usage directly
-    usage.calls_made_week += friday.totalCalls;
+// ─── Internal helpers (called with `this` = worker) ──────────────────────────
 
-    // Weekend (should return empty)
-    let saturday = await alogorithemScheduler("connectionRequests", 60000, 600000, 6, usage);
-    let sunday = await alogorithemScheduler("connectionRequests", 60000, 600000, 0, usage);
+/**
+ * Schedule a light Saturday session. Picks the highest-priority task type
+ * and schedules a small number of calls in a single tranche.
+ */
+function _scheduleLightWeekend(taskInputs) {
+    const maxPercent = config.tranch.weekendMaxPercent || 0.15;
+    const activeTasks = taskInputs.filter(t => {
+        const remainDay = t.limitDay - t.callsMadeDay;
+        const remainWeek = t.limitWeek - t.callsMadeWeek;
+        return Math.min(remainDay, remainWeek) > 0;
+    });
 
-    console.log("\n=== RESULTS ===");
-    console.log("Monday:", monday);
-    console.log("Tuesday:", tuesday);  
-    console.log("Wednesday:", wednesday);
-    console.log("Thursday:", thursday);
-    console.log("Friday:", friday);
-    console.log("Saturday:", saturday);
-    console.log("Sunday:", sunday);
-    
-    const totalWeeklyCalls = monday.totalCalls + tuesday.totalCalls + wednesday.totalCalls + thursday.totalCalls + friday.totalCalls;
-    console.log(`\nTotal weekly calls: ${totalWeeklyCalls}/${usage.limit_week}`);
-    console.log("Final usage:", {limit_week: usage.limit_week, calls_made_week: usage.calls_made_week});
+    if (activeTasks.length === 0) {
+        this.logger.info('Saturday — no tasks with remaining quota');
+        return { callsArr: [[]], totalCalls: 0, totalTranches: 0 };
+    }
+
+    let totalCalls = 0;
+    const tranche = [];
+    for (const task of activeTasks) {
+        const weekendMax = Math.ceil(task.limitDay * maxPercent);
+        const available = Math.min(task.limitDay - task.callsMadeDay, task.limitWeek - task.callsMadeWeek);
+        const calls = Math.max(1, Math.min(weekendMax, available, Math.floor(Math.random() * weekendMax) + 1));
+        tranche.push({ type: task.taskType, calls });
+        totalCalls += calls;
+    }
+
+    // Shuffle the tranche
+    for (let i = tranche.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tranche[i], tranche[j]] = [tranche[j], tranche[i]];
+    }
+
+    this.logger.info(`Saturday light session: ${totalCalls} calls`, {
+        tasks: tranche.map(t => `${t.type}:${t.calls}`)
+    });
+
+    const callsArr = [tranche];
+    if (this.testId && config.dev.timeOutOverride) {
+        callsArr[0].push({ type: 'test_run_done', calls: 1 });
+    }
+    return { callsArr, totalCalls, totalTranches: 1 };
 }
 
-//for(let i = 0 ; i < 25; i++){
-//     testScheduler();
-//}
-*/
+/**
+ * Compute per-type daily quotas. Returns array of plan objects with
+ * remaining daily/weekly capacity and day-weighted targets.
+ */
+function _computeDailyQuotas(taskInputs, dayOfWeek) {
+    const plans = [];
+    const dayWeight = DAY_WEIGHTS[dayOfWeek] || 1;
+    const daysRemaining = Math.max(1, 6 - dayOfWeek);
+
+    for (const input of taskInputs) {
+        // Look up authoritative config limits
+        const apiCfg = config.APIs?.find(a => a.label === input.apiLabel);
+        const limitDay = input.limitDay || apiCfg?.limit_day || 80;
+        const limitWeek = input.limitWeek || apiCfg?.limit_week || 200;
+        const callsMadeDay = input.callsMadeDay || 0;
+        const callsMadeWeek = input.callsMadeWeek || 0;
+
+        const remainingDay = limitDay - callsMadeDay;
+        const remainingWeek = limitWeek - callsMadeWeek;
+        const todaysMax = Math.min(remainingDay, remainingWeek);
+
+        if (todaysMax <= 0) {
+            this.logger.info(`${input.taskType}: no quota remaining (day: ${remainingDay}, week: ${remainingWeek})`);
+            continue;
+        }
+
+        // Minimum to stay on track: distribute remaining evenly across remaining days
+        let minForWeekly = Math.ceil(remainingWeek / daysRemaining);
+        minForWeekly = Math.min(minForWeekly, todaysMax);
+
+        plans.push({
+            apiLabel: input.apiLabel,
+            taskType: input.taskType,
+            delayMin: input.delayMin,
+            delayMax: input.delayMax,
+            limitDay,
+            limitWeek,
+            callsMadeDay,
+            callsMadeWeek,
+            remainingDay,
+            remainingWeek,
+            todaysMax,
+            minForWeekly,
+            weekConstrained: input.weekConstrained !== false,
+            callsToday: 0, // populated later
+        });
+    }
+
+    return plans;
+}
+
+/**
+ * Decide how many calls to schedule today for a single task type,
+ * respecting day-of-week weighting and weekly pacing.
+ */
+function _computeCallsForDay(plan, dayOfWeek) {
+    const dayWeight = DAY_WEIGHTS[dayOfWeek] || 1;
+    const daysRemaining = Math.max(1, 6 - dayOfWeek);
+
+    // Weighted daily target: if this is a peak day, schedule more; if light day, less
+    // Fair share = remainingWeek / daysRemaining, then scale by day weight
+    const fairShare = plan.remainingWeek / daysRemaining;
+    const weightedTarget = Math.round(fairShare * dayWeight);
+
+    // Today's minimum: at least enough to stay on track
+    let todaysMin = Math.min(plan.minForWeekly, plan.todaysMax);
+
+    // Weekly progress check: boost if behind
+    const weeklyProgress = plan.callsMadeWeek / plan.limitWeek;
+    const expectedProgress = (dayOfWeek - 1) / 5;
+    if (weeklyProgress < expectedProgress * 0.9 && todaysMin < plan.todaysMax) {
+        const boost = Math.min(Math.ceil(todaysMin * 0.2), plan.todaysMax - todaysMin);
+        todaysMin += boost;
+    }
+
+    // Friday special: never under-schedule, use higher cap
+    if (dayOfWeek === 5 && plan.remainingWeek > 0) {
+        const fridayCap = Math.ceil(plan.limitDay * (config.tranch.fridayMaxMultiplier || 1.5));
+        todaysMin = Math.min(plan.todaysMax, fridayCap);
+    }
+
+    // Upper bound: day-weight-scaled target, capped by todaysMax
+    const todaysMaxWeighted = Math.min(plan.todaysMax, Math.max(weightedTarget, todaysMin));
+
+    // Random between todaysMin and todaysMaxWeighted
+    let calls;
+    if (todaysMin >= todaysMaxWeighted) {
+        calls = todaysMaxWeighted;
+    } else {
+        calls = Math.floor(Math.random() * (todaysMaxWeighted - todaysMin + 1)) + todaysMin;
+    }
+
+    this.logger.info(`${plan.taskType}: scheduling ${calls} calls (range: ${todaysMin}-${todaysMaxWeighted}, weight: ${dayWeight})`, {
+        remainingDay: plan.remainingDay,
+        remainingWeek: plan.remainingWeek,
+        fairShare: fairShare.toFixed(1),
+        weightedTarget,
+    });
+
+    return calls;
+}
+
+/**
+ * Compute the working time window: how many tranches fit between now (or startTime) and endTime.
+ * Also determines whether a wake_up task is needed.
+ */
+function _computeTimeWindow() {
+    const timezone = process.env.DAILY_PROCESS_TIMEZONE || 'America/New_York';
+    const now = new Date();
+    const localTimeString = now.toLocaleString('en-US', { timeZone: timezone, hour12: false, hour: '2-digit', minute: '2-digit' });
+    const [currentHour, currentMinute] = localTimeString.split(':').map(Number);
+    const currentMinutes = currentHour * 60 + currentMinute;
+
+    const [startH, startM] = (config.tranch.startTime || '08:00').split(':').map(Number);
+    const [endH, endM] = (config.tranch.endTime || '19:00').split(':').map(Number);
+    const startMinutes = startH * 60 + startM;
+    const endMinutes = endH * 60 + endM;
+
+    const isBeforeStart = currentMinutes < startMinutes;
+    const effectiveNow = Math.max(currentMinutes, startMinutes);
+    const remainingMinutes = endMinutes - effectiveNow;
+
+    if (remainingMinutes <= 0) {
+        return { maxTranches: 0, isBeforeStart, wakeUpMs: 0 };
+    }
+
+    const avgSleepMin = ((config.tranch.sleepLengthMin || 3600000) + (config.tranch.sleepLengthMax || 10800000)) / 2 / 60000;
+    const maxLength = config.tranch.maxLength || 150;
+    const timePerTranch = maxLength + avgSleepMin;
+    // Last tranche doesn't need trailing sleep
+    const maxTranches = Math.max(1, Math.floor((remainingMinutes + avgSleepMin) / timePerTranch));
+
+    const wakeUpMs = isBeforeStart ? (startMinutes - currentMinutes) * 60 * 1000 : 0;
+
+    this.logger.info(`Time window: ${effectiveNow}min → ${endMinutes}min, ${remainingMinutes}min remaining, max ${maxTranches} tranches`, {
+        isBeforeStart,
+        wakeUpMs: wakeUpMs > 0 ? `${(wakeUpMs / 60000).toFixed(0)}min` : 'none',
+    });
+
+    return { maxTranches: Math.min(maxTranches, config.tranch.maxCount || 5), isBeforeStart, wakeUpMs };
+}
+
+/**
+ * Determine how many tranches to use. Based on the total time needed for all tasks
+ * vs the per-tranche capacity.
+ */
+function _computeTrancheCount(typePlans, maxTranches) {
+    if (maxTranches <= 0) return 0;
+
+    const maxLengthMs = (config.tranch.maxLength || 150) * 60 * 1000;
+
+    // Estimate total time needed for all tasks using average delays
+    let totalTimeMs = 0;
+    for (const plan of typePlans) {
+        const avgDelay = (plan.delayMin + plan.delayMax) / 2;
+        totalTimeMs += avgDelay * plan.callsToday;
+    }
+
+    // Minimum tranches needed to fit all tasks
+    const minTranches = Math.max(1, Math.ceil(totalTimeMs / maxLengthMs));
+    // Max we'd want (don't use more than needed + some randomness)
+    const upperBound = Math.min(maxTranches, Math.max(minTranches, minTranches + 2));
+
+    // Random between min and upper bound for natural variation
+    let trancheCount;
+    if (minTranches >= upperBound) {
+        trancheCount = upperBound;
+    } else {
+        trancheCount = Math.floor(Math.random() * (upperBound - minTranches + 1)) + minTranches;
+    }
+
+    this.logger.info(`Tranche count: ${trancheCount} (min: ${minTranches}, max: ${maxTranches}, totalTime: ${(totalTimeMs / 60000).toFixed(0)}min)`);
+
+    return trancheCount;
+}
+
+/**
+ * Fill tranches with mixed tasks from all types. Uses a proportional distribution
+ * algorithm that interleaves tasks randomly within each tranche.
+ * 
+ * Strategy:
+ *   - Distribute each type's calls proportionally across tranches
+ *   - Add random variance (±30%) to each tranche to avoid uniform patterns
+ *   - Shuffle tasks within each tranche for natural ordering
+ *   - Ensure no tranche exceeds maxLength time budget
+ */
+function _fillTranches(typePlans, trancheCount) {
+    if (trancheCount <= 0) return [];
+
+    const maxLengthMs = (config.tranch.maxLength || 150) * 60 * 1000;
+    const maxSlots = config.tranch.maxCount || 5;
+
+    // Build tranche slots: trancheCount active tranches positioned randomly in maxSlots slots.
+    // The gaps become empty spacer batches (triggering inter-tranche sleeps).
+    const slotIndices = [];
+    for (let i = 0; i < maxSlots; i++) slotIndices.push(i);
+
+    // Pick which slots will be active, spread across the day
+    const activeSlots = _pickActiveSlots(maxSlots, trancheCount);
+    
+    // Initialize all slots as empty arrays
+    const callsArr = [];
+    for (let i = 0; i < maxSlots; i++) callsArr.push([]);
+
+    // Track remaining calls per type
+    const remaining = typePlans.map(p => p.callsToday);
+
+    // Distribute calls across active tranches
+    for (let ai = 0; ai < activeSlots.length; ai++) {
+        const slotIdx = activeSlots[ai];
+        const tranchesLeft = activeSlots.length - ai;
+        let trancheTimeMs = 0;
+
+        for (let ti = 0; ti < typePlans.length; ti++) {
+            if (remaining[ti] <= 0) continue;
+
+            const plan = typePlans[ti];
+            const avgDelay = (plan.delayMin + plan.delayMax) / 2;
+
+            // Fair share for this tranche: remaining / tranches_left, with random variance
+            const fairShare = remaining[ti] / tranchesLeft;
+            const variance = 0.3;
+            const min = Math.max(1, Math.floor(fairShare * (1 - variance)));
+            const max = Math.min(remaining[ti], Math.ceil(fairShare * (1 + variance)));
+            let callsThisTranche = min >= max ? max : Math.floor(Math.random() * (max - min + 1)) + min;
+
+            // Respect tranche time budget
+            const taskTimeMs = callsThisTranche * avgDelay;
+            if (trancheTimeMs + taskTimeMs > maxLengthMs) {
+                callsThisTranche = Math.max(0, Math.floor((maxLengthMs - trancheTimeMs) / avgDelay));
+            }
+
+            if (callsThisTranche > 0) {
+                callsArr[slotIdx].push({ type: plan.taskType, calls: callsThisTranche });
+                remaining[ti] -= callsThisTranche;
+                trancheTimeMs += callsThisTranche * avgDelay;
+            }
+        }
+
+        // Shuffle tasks within the tranche for natural ordering
+        const tranche = callsArr[slotIdx];
+        for (let i = tranche.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [tranche[i], tranche[j]] = [tranche[j], tranche[i]];
+        }
+    }
+
+    // If any calls remain (due to time budget limits), try to fit them into existing tranches
+    // or add to the last active tranche
+    let hasOverflow = remaining.some(r => r > 0);
+    if (hasOverflow) {
+        const lastActive = activeSlots[activeSlots.length - 1];
+        for (let ti = 0; ti < typePlans.length; ti++) {
+            if (remaining[ti] <= 0) continue;
+            // Try to append to any active tranche with available time
+            for (const slotIdx of activeSlots) {
+                if (remaining[ti] <= 0) break;
+                const plan = typePlans[ti];
+                const avgDelay = (plan.delayMin + plan.delayMax) / 2;
+                let trancheTime = 0;
+                for (const task of callsArr[slotIdx]) {
+                    const taskPlan = typePlans.find(p => p.taskType === task.type);
+                    const td = taskPlan ? (taskPlan.delayMin + taskPlan.delayMax) / 2 : avgDelay;
+                    trancheTime += td * task.calls;
+                }
+                const availableMs = maxLengthMs - trancheTime;
+                const fitCalls = Math.min(remaining[ti], Math.floor(availableMs / avgDelay));
+                if (fitCalls > 0) {
+                    // Check if we already have this task type in this tranche
+                    const existing = callsArr[slotIdx].find(t => t.type === plan.taskType);
+                    if (existing) {
+                        existing.calls += fitCalls;
+                    } else {
+                        callsArr[slotIdx].push({ type: plan.taskType, calls: fitCalls });
+                    }
+                    remaining[ti] -= fitCalls;
+                }
+            }
+            if (remaining[ti] > 0) {
+                this.logger.warn(`Could not fit ${remaining[ti]} ${typePlans[ti].taskType} calls — dropped`, {
+                    taskType: typePlans[ti].taskType,
+                    droppedCalls: remaining[ti],
+                });
+            }
+        }
+    }
+
+    // Remove trailing empty tranches
+    while (callsArr.length > 1 && callsArr[callsArr.length - 1].length === 0) {
+        callsArr.pop();
+    }
+
+    return callsArr;
+}
+
+/**
+ * Pick which slot indices will be "active" (have tasks).
+ * Spreads them evenly across available slots for natural timing gaps.
+ */
+function _pickActiveSlots(totalSlots, activeCount) {
+    if (activeCount >= totalSlots) {
+        return Array.from({ length: totalSlots }, (_, i) => i);
+    }
+
+    // Evenly space active slots across the total, with slight random jitter
+    const slots = [];
+    const spacing = totalSlots / activeCount;
+    for (let i = 0; i < activeCount; i++) {
+        let ideal = Math.round(i * spacing);
+        // Small jitter: ±1 slot, but don't overlap or exceed bounds
+        const jitter = Math.random() < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+        ideal = Math.max(0, Math.min(totalSlots - 1, ideal + jitter));
+        // Avoid duplicates
+        while (slots.includes(ideal)) {
+            ideal = (ideal + 1) % totalSlots;
+        }
+        slots.push(ideal);
+    }
+
+    return slots.sort((a, b) => a - b);
+}
 
 
-module.exports = {alogorithemScheduler};
+module.exports = { algorithmSchedulerBeta, _scheduleLightWeekend, _computeDailyQuotas, _computeCallsForDay, _computeTimeWindow, _computeTrancheCount, _fillTranches };
