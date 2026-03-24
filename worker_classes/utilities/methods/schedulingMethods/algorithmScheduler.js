@@ -122,19 +122,19 @@ async function algorithmSchedulerBeta(taskInputs, dayOfWeekOverride = null) {
         }
 
         // 3. Determine working time window and max tranches
-        const { maxTranches, isBeforeStart, wakeUpMs } = this._computeTimeWindow(dayOfWeek);
+        const { maxTranches, isBeforeStart, wakeUpMs, dayFraction } = this._computeTimeWindow(dayOfWeek);
         if (maxTranches <= 0) {
             this.logger.info('Past end time — no tasks scheduled');
             return { callsArr: [], totalCalls: 0, totalTranches: 0 };
         }
 
-        // 4. Decide how many calls per type today
+        // 4. Decide how many calls per type today, scaled by remaining day fraction
         for (const plan of typePlans) {
-            plan.callsToday = this._computeCallsForDay(plan, dayOfWeek);
+            plan.callsToday = this._computeCallsForDay(plan, dayOfWeek, dayFraction);
         }
 
         const totalCallsPlanned = typePlans.reduce((s, p) => s + p.callsToday, 0);
-        this.logger.info(`Planning ${totalCallsPlanned} total calls across ${typePlans.length} task types`, {
+        this.logger.info(`Planning ${totalCallsPlanned} total calls across ${typePlans.length} task types (dayFraction: ${(dayFraction * 100).toFixed(0)}%)`, {
             breakdown: typePlans.map(p => `${p.taskType}:${p.callsToday}`)
         });
 
@@ -154,13 +154,23 @@ async function algorithmSchedulerBeta(taskInputs, dayOfWeekOverride = null) {
             callsArr[callsArr.length - 1].push({ type: 'test_run_done', calls: 1 });
         }
 
-        const totalCalls = typePlans.reduce((s, p) => s + p.callsToday, 0);
+        // Count actual scheduled calls (after drops), not planned
+        let totalCalls = 0;
+        for (const tranche of callsArr) {
+            for (const task of tranche) {
+                if (!['wake_up', 'test_run_done', 'start_week_cleanup'].includes(task.type)) {
+                    totalCalls += task.calls;
+                }
+            }
+        }
         const activeTranches = callsArr.filter(t => t.some(task => 
             !['wake_up', 'test_run_done', 'start_week_cleanup'].includes(task.type)
         )).length;
 
         this.logger.info(`Unified schedule: ${totalCalls} calls in ${activeTranches} active tranches (${callsArr.length} total including spacers)`, {
-            schedule: callsArr.map((t, i) => `T${i}: [${t.map(tk => `${tk.type}:${tk.calls}`).join(', ')}]`)
+            schedule: callsArr.map((t, i) => `T${i}: [${t.map(tk => `${tk.type}:${tk.calls}`).join(', ')}]`),
+            planned: totalCallsPlanned,
+            dropped: totalCallsPlanned - totalCalls,
         });
 
         return { callsArr, totalCalls, totalTranches: activeTranches };
@@ -270,9 +280,10 @@ function _computeDailyQuotas(taskInputs, dayOfWeek) {
 
 /**
  * Decide how many calls to schedule today for a single task type,
- * respecting day-of-week weighting and weekly pacing.
+ * respecting day-of-week weighting, weekly pacing, and available time.
+ * @param {number} dayFraction - fraction of the working window remaining (0-1)
  */
-function _computeCallsForDay(plan, dayOfWeek) {
+function _computeCallsForDay(plan, dayOfWeek, dayFraction = 1) {
     const dayWeight = DAY_WEIGHTS[dayOfWeek] || 1;
     const daysRemaining = Math.max(1, 6 - dayOfWeek);
 
@@ -309,11 +320,19 @@ function _computeCallsForDay(plan, dayOfWeek) {
         calls = Math.floor(Math.random() * (todaysMaxWeighted - todaysMin + 1)) + todaysMin;
     }
 
+    // Scale down by remaining day fraction if starting mid-day
+    if (dayFraction < 1) {
+        const scaledCalls = Math.max(1, Math.round(calls * dayFraction));
+        this.logger.info(`${plan.taskType}: scaled ${calls} → ${scaledCalls} calls (dayFraction: ${(dayFraction * 100).toFixed(0)}%)`);
+        calls = scaledCalls;
+    }
+
     this.logger.info(`${plan.taskType}: scheduling ${calls} calls (range: ${todaysMin}-${todaysMaxWeighted}, weight: ${dayWeight})`, {
         remainingDay: plan.remainingDay,
         remainingWeek: plan.remainingWeek,
         fairShare: fairShare.toFixed(1),
         weightedTarget,
+        dayFraction: (dayFraction * 100).toFixed(0) + '%',
     });
 
     return calls;
@@ -351,12 +370,16 @@ function _computeTimeWindow() {
 
     const wakeUpMs = isBeforeStart ? (startMinutes - currentMinutes) * 60 * 1000 : 0;
 
-    this.logger.info(`Time window: ${effectiveNow}min → ${endMinutes}min, ${remainingMinutes}min remaining, max ${maxTranches} tranches`, {
+    // Fraction of the full working window that remains (for scaling call counts)
+    const fullWindowMinutes = endMinutes - startMinutes;
+    const dayFraction = Math.min(1, remainingMinutes / fullWindowMinutes);
+
+    this.logger.info(`Time window: ${effectiveNow}min → ${endMinutes}min, ${remainingMinutes}min remaining, max ${maxTranches} tranches, dayFraction: ${(dayFraction * 100).toFixed(0)}%`, {
         isBeforeStart,
         wakeUpMs: wakeUpMs > 0 ? `${(wakeUpMs / 60000).toFixed(0)}min` : 'none',
     });
 
-    return { maxTranches: Math.min(maxTranches, config.tranch.maxCount || 5), isBeforeStart, wakeUpMs };
+    return { maxTranches: Math.min(maxTranches, config.tranch.maxCount || 5), isBeforeStart, wakeUpMs, dayFraction };
 }
 
 /**
@@ -424,11 +447,28 @@ function _fillTranches(typePlans, trancheCount) {
     // Track remaining calls per type
     const remaining = typePlans.map(p => p.callsToday);
 
+    // Compute each type's share of total estimated time (for proportional time budgets)
+    let totalEstimatedTimeMs = 0;
+    const typeTimeEstimates = typePlans.map((plan, ti) => {
+        const avgDelay = (plan.delayMin + plan.delayMax) / 2;
+        const est = avgDelay * remaining[ti];
+        totalEstimatedTimeMs += est;
+        return est;
+    });
+
     // Distribute calls across active tranches
     for (let ai = 0; ai < activeSlots.length; ai++) {
         const slotIdx = activeSlots[ai];
         const tranchesLeft = activeSlots.length - ai;
         let trancheTimeMs = 0;
+
+        // Pre-compute proportional time budget per type for this tranche
+        // This prevents early types from consuming all the time
+        const typeBudgets = typePlans.map((plan, ti) => {
+            if (remaining[ti] <= 0 || totalEstimatedTimeMs <= 0) return 0;
+            const share = typeTimeEstimates[ti] / totalEstimatedTimeMs;
+            return share * maxLengthMs;
+        });
 
         for (let ti = 0; ti < typePlans.length; ti++) {
             if (remaining[ti] <= 0) continue;
@@ -443,18 +483,30 @@ function _fillTranches(typePlans, trancheCount) {
             const max = Math.min(remaining[ti], Math.ceil(fairShare * (1 + variance)));
             let callsThisTranche = min >= max ? max : Math.floor(Math.random() * (max - min + 1)) + min;
 
-            // Respect tranche time budget
+            // Respect this type's proportional time budget
+            const typeTimeBudget = typeBudgets[ti];
             const taskTimeMs = callsThisTranche * avgDelay;
-            if (trancheTimeMs + taskTimeMs > maxLengthMs) {
+            if (taskTimeMs > typeTimeBudget) {
+                callsThisTranche = Math.max(0, Math.floor(typeTimeBudget / avgDelay));
+            }
+
+            // Also respect overall tranche time budget
+            const totalTaskTimeMs = callsThisTranche * avgDelay;
+            if (trancheTimeMs + totalTaskTimeMs > maxLengthMs) {
                 callsThisTranche = Math.max(0, Math.floor((maxLengthMs - trancheTimeMs) / avgDelay));
             }
 
             if (callsThisTranche > 0) {
                 callsArr[slotIdx].push({ type: plan.taskType, calls: callsThisTranche });
                 remaining[ti] -= callsThisTranche;
-                trancheTimeMs += callsThisTranche * avgDelay;
+                const usedMs = callsThisTranche * avgDelay;
+                trancheTimeMs += usedMs;
+                typeTimeEstimates[ti] -= usedMs;
             }
         }
+
+        // Recalculate total for next tranche's proportions
+        totalEstimatedTimeMs = typeTimeEstimates.reduce((s, t) => s + Math.max(0, t), 0);
 
         // Shuffle tasks within the tranche for natural ordering
         const tranche = callsArr[slotIdx];
