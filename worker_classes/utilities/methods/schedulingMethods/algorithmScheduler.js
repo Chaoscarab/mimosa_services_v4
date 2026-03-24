@@ -141,6 +141,33 @@ async function algorithmSchedulerBeta(taskInputs, dayOfWeekOverride = null) {
         // 5. Determine how many tranches to use
         const trancheCount = this._computeTrancheCount(typePlans, maxTranches);
 
+        // 5b. Scale down planned calls to fit actual tranche capacity
+        //     dayFraction accounts for time-of-day but not sleep gaps —
+        //     actual work time = trancheCount × maxLength, which can be
+        //     significantly less than the remaining clock window.
+        const maxLengthMs = (config.tranch.maxLength || 150) * 60 * 1000;
+        const totalCapacityMs = trancheCount * maxLengthMs;
+        let totalEstimatedMs = 0;
+        for (const plan of typePlans) {
+            const avgDelay = (plan.delayMin + plan.delayMax) / 2;
+            totalEstimatedMs += plan.callsToday * avgDelay;
+        }
+        if (totalEstimatedMs > totalCapacityMs && totalEstimatedMs > 0) {
+            const scaleFactor = totalCapacityMs / totalEstimatedMs;
+            this.logger.info(`Scaling planned calls to fit tranche capacity (${(scaleFactor * 100).toFixed(0)}%)`, {
+                totalEstimatedMin: (totalEstimatedMs / 60000).toFixed(0),
+                totalCapacityMin: (totalCapacityMs / 60000).toFixed(0),
+                trancheCount,
+            });
+            for (const plan of typePlans) {
+                const before = plan.callsToday;
+                plan.callsToday = Math.max(1, Math.round(plan.callsToday * scaleFactor));
+                if (before !== plan.callsToday) {
+                    this.logger.info(`${plan.taskType}: capacity-scaled ${before} → ${plan.callsToday}`);
+                }
+            }
+        }
+
         // 6. Fill tranches
         const callsArr = this._fillTranches(typePlans, trancheCount);
 
