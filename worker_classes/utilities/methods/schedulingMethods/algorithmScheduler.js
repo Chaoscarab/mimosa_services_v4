@@ -444,14 +444,15 @@ function _computeTrancheCount(typePlans, maxTranches) {
 }
 
 /**
- * Fill tranches with mixed tasks from all types. Uses a proportional distribution
- * algorithm that interleaves tasks randomly within each tranche.
+ * Fill tranches with mixed tasks from all types using non-uniform distribution.
  * 
- * Strategy:
- *   - Distribute each type's calls proportionally across tranches
- *   - Add random variance (±30%) to each tranche to avoid uniform patterns
- *   - Shuffle tasks within each tranche for natural ordering
- *   - Ensure no tranche exceeds maxLength time budget
+ * Instead of splitting calls evenly, each tranche gets a random activity profile:
+ *   - Generate random weight vectors per tranche per type
+ *   - Some tranches will be heavy on one type, light on another, or empty for a type
+ *   - Example: T1{11%,89%} T2{56%,44%} T3{0%,0%} T4{100%,0%} T5{90%,10%}
+ *   - All calls still sum to the planned totals (just distributed unevenly)
+ *   - Shuffle within each tranche for natural ordering
+ *   - Time budget enforced per tranche
  */
 function _fillTranches(typePlans, trancheCount) {
     if (trancheCount <= 0) return [];
@@ -459,81 +460,107 @@ function _fillTranches(typePlans, trancheCount) {
     const maxLengthMs = (config.tranch.maxLength || 150) * 60 * 1000;
     const maxSlots = config.tranch.maxCount || 5;
 
-    // Build tranche slots: trancheCount active tranches positioned randomly in maxSlots slots.
-    // The gaps become empty spacer batches (triggering inter-tranche sleeps).
-    const slotIndices = [];
-    for (let i = 0; i < maxSlots; i++) slotIndices.push(i);
-
     // Pick which slots will be active, spread across the day
     const activeSlots = _pickActiveSlots(maxSlots, trancheCount);
-    
+
     // Initialize all slots as empty arrays
     const callsArr = [];
     for (let i = 0; i < maxSlots; i++) callsArr.push([]);
 
-    // Track remaining calls per type
-    const remaining = typePlans.map(p => p.callsToday);
-
-    // Compute each type's share of total estimated time (for proportional time budgets)
-    let totalEstimatedTimeMs = 0;
-    const typeTimeEstimates = typePlans.map((plan, ti) => {
-        const avgDelay = (plan.delayMin + plan.delayMax) / 2;
-        const est = avgDelay * remaining[ti];
-        totalEstimatedTimeMs += est;
-        return est;
+    // ── Generate random distribution profiles per type ──
+    // For each task type, generate a random weight for each active tranche.
+    // These weights determine what fraction of that type's calls go to each tranche.
+    // The weights are intentionally uneven to create natural-looking variation.
+    const typeDistributions = typePlans.map(() => {
+        const weights = [];
+        for (let i = 0; i < activeSlots.length; i++) {
+            // Use a power distribution to create more extreme values (some very high, some near zero)
+            // With exponent 2, values skew toward 0, making high-concentration tranches common
+            const raw = Math.pow(Math.random(), 2);
+            // 15% chance of a zero weight — this type won't appear in this tranche at all
+            weights.push(Math.random() < 0.15 ? 0 : raw);
+        }
+        // If all weights are zero, force at least one tranche to have this type
+        if (weights.every(w => w === 0)) {
+            weights[Math.floor(Math.random() * weights.length)] = 1;
+        }
+        return weights;
     });
 
-    // Distribute calls across active tranches
+    // Normalize weights per type so they sum to 1
+    for (let ti = 0; ti < typePlans.length; ti++) {
+        const total = typeDistributions[ti].reduce((s, w) => s + w, 0);
+        if (total > 0) {
+            for (let ai = 0; ai < activeSlots.length; ai++) {
+                typeDistributions[ti][ai] /= total;
+            }
+        }
+    }
+
+    // Log the distribution profile
+    this.logger.info('Tranche distribution profiles', {
+        profiles: typePlans.map((plan, ti) => ({
+            type: plan.taskType,
+            distribution: typeDistributions[ti].map((w, ai) => `T${activeSlots[ai]}:${(w * 100).toFixed(0)}%`),
+        })),
+    });
+
+    // ── Allocate calls per type per tranche based on weights ──
+    // trancheAllocations[ai][ti] = number of calls for type ti in active tranche ai
+    const trancheAllocations = activeSlots.map(() => typePlans.map(() => 0));
+    const remaining = typePlans.map(p => p.callsToday);
+
+    for (let ti = 0; ti < typePlans.length; ti++) {
+        const plan = typePlans[ti];
+        let unallocated = plan.callsToday;
+
+        // Assign fractional amounts, rounding down
+        for (let ai = 0; ai < activeSlots.length; ai++) {
+            const weight = typeDistributions[ti][ai];
+            const allocated = Math.floor(weight * plan.callsToday);
+            trancheAllocations[ai][ti] = allocated;
+            unallocated -= allocated;
+        }
+
+        // Distribute remaining calls (from rounding) to the highest-weight tranches
+        const sortedByWeight = activeSlots.map((_, ai) => ai)
+            .sort((a, b) => typeDistributions[ti][b] - typeDistributions[ti][a]);
+        let ri = 0;
+        while (unallocated > 0 && ri < sortedByWeight.length) {
+            trancheAllocations[sortedByWeight[ri]][ti]++;
+            unallocated--;
+            ri++;
+        }
+    }
+
+    // ── Fill tranches respecting time budgets ──
+    const overflow = typePlans.map(() => 0); // calls that didn't fit their assigned tranche
+
     for (let ai = 0; ai < activeSlots.length; ai++) {
         const slotIdx = activeSlots[ai];
-        const tranchesLeft = activeSlots.length - ai;
         let trancheTimeMs = 0;
 
-        // Pre-compute proportional time budget per type for this tranche
-        // This prevents early types from consuming all the time
-        const typeBudgets = typePlans.map((plan, ti) => {
-            if (remaining[ti] <= 0 || totalEstimatedTimeMs <= 0) return 0;
-            const share = typeTimeEstimates[ti] / totalEstimatedTimeMs;
-            return share * maxLengthMs;
-        });
-
         for (let ti = 0; ti < typePlans.length; ti++) {
-            if (remaining[ti] <= 0) continue;
+            let callsThisTranche = trancheAllocations[ai][ti];
+            if (callsThisTranche <= 0) continue;
 
             const plan = typePlans[ti];
             const avgDelay = (plan.delayMin + plan.delayMax) / 2;
 
-            // Fair share for this tranche: remaining / tranches_left, with random variance
-            const fairShare = remaining[ti] / tranchesLeft;
-            const variance = 0.3;
-            const min = Math.max(1, Math.floor(fairShare * (1 - variance)));
-            const max = Math.min(remaining[ti], Math.ceil(fairShare * (1 + variance)));
-            let callsThisTranche = min >= max ? max : Math.floor(Math.random() * (max - min + 1)) + min;
-
-            // Respect this type's proportional time budget
-            const typeTimeBudget = typeBudgets[ti];
+            // Respect tranche time budget
             const taskTimeMs = callsThisTranche * avgDelay;
-            if (taskTimeMs > typeTimeBudget) {
-                callsThisTranche = Math.max(0, Math.floor(typeTimeBudget / avgDelay));
-            }
-
-            // Also respect overall tranche time budget
-            const totalTaskTimeMs = callsThisTranche * avgDelay;
-            if (trancheTimeMs + totalTaskTimeMs > maxLengthMs) {
-                callsThisTranche = Math.max(0, Math.floor((maxLengthMs - trancheTimeMs) / avgDelay));
+            if (trancheTimeMs + taskTimeMs > maxLengthMs) {
+                const fittable = Math.max(0, Math.floor((maxLengthMs - trancheTimeMs) / avgDelay));
+                overflow[ti] += callsThisTranche - fittable;
+                callsThisTranche = fittable;
             }
 
             if (callsThisTranche > 0) {
                 callsArr[slotIdx].push({ type: plan.taskType, calls: callsThisTranche });
                 remaining[ti] -= callsThisTranche;
-                const usedMs = callsThisTranche * avgDelay;
-                trancheTimeMs += usedMs;
-                typeTimeEstimates[ti] -= usedMs;
+                trancheTimeMs += callsThisTranche * avgDelay;
             }
         }
-
-        // Recalculate total for next tranche's proportions
-        totalEstimatedTimeMs = typeTimeEstimates.reduce((s, t) => s + Math.max(0, t), 0);
 
         // Shuffle tasks within the tranche for natural ordering
         const tranche = callsArr[slotIdx];
@@ -543,18 +570,16 @@ function _fillTranches(typePlans, trancheCount) {
         }
     }
 
-    // If any calls remain (due to time budget limits), try to fit them into existing tranches
-    // or add to the last active tranche
-    let hasOverflow = remaining.some(r => r > 0);
+    // ── Redistribute overflow into tranches with available time ──
+    const hasOverflow = overflow.some(o => o > 0);
     if (hasOverflow) {
-        const lastActive = activeSlots[activeSlots.length - 1];
         for (let ti = 0; ti < typePlans.length; ti++) {
-            if (remaining[ti] <= 0) continue;
-            // Try to append to any active tranche with available time
+            if (overflow[ti] <= 0) continue;
+            const plan = typePlans[ti];
+            const avgDelay = (plan.delayMin + plan.delayMax) / 2;
+
             for (const slotIdx of activeSlots) {
-                if (remaining[ti] <= 0) break;
-                const plan = typePlans[ti];
-                const avgDelay = (plan.delayMin + plan.delayMax) / 2;
+                if (overflow[ti] <= 0) break;
                 let trancheTime = 0;
                 for (const task of callsArr[slotIdx]) {
                     const taskPlan = typePlans.find(p => p.taskType === task.type);
@@ -562,22 +587,22 @@ function _fillTranches(typePlans, trancheCount) {
                     trancheTime += td * task.calls;
                 }
                 const availableMs = maxLengthMs - trancheTime;
-                const fitCalls = Math.min(remaining[ti], Math.floor(availableMs / avgDelay));
+                const fitCalls = Math.min(overflow[ti], Math.floor(availableMs / avgDelay));
                 if (fitCalls > 0) {
-                    // Check if we already have this task type in this tranche
                     const existing = callsArr[slotIdx].find(t => t.type === plan.taskType);
                     if (existing) {
                         existing.calls += fitCalls;
                     } else {
                         callsArr[slotIdx].push({ type: plan.taskType, calls: fitCalls });
                     }
+                    overflow[ti] -= fitCalls;
                     remaining[ti] -= fitCalls;
                 }
             }
-            if (remaining[ti] > 0) {
-                this.logger.warn(`Could not fit ${remaining[ti]} ${typePlans[ti].taskType} calls — dropped`, {
-                    taskType: typePlans[ti].taskType,
-                    droppedCalls: remaining[ti],
+            if (overflow[ti] > 0) {
+                this.logger.warn(`Could not fit ${overflow[ti]} ${plan.taskType} calls — dropped`, {
+                    taskType: plan.taskType,
+                    droppedCalls: overflow[ti],
                 });
             }
         }
