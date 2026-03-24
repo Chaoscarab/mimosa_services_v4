@@ -64,8 +64,10 @@ async function checkLimitAndSchedule(apiLabel, taskType, apis, currentTaskSchedu
     }
 
     // Relabel tasks from apiLabel to the desired taskType
+    // Preserve control tasks (wake_up, start_week_cleanup, test_run_done)
+    const CONTROL_TASKS = new Set(['wake_up', 'start_week_cleanup', 'test_run_done']);
     const relabeledArr = algRes.callsArr.map(tranche =>
-        tranche.map(task => ({ ...task, type: taskType }))
+        tranche.map(task => CONTROL_TASKS.has(task.type) ? task : { ...task, type: taskType })
     );
 
     return {
@@ -88,7 +90,12 @@ function mergeSchedules(taskSchedule, newSchedule) {
     }
     newSchedule.forEach((tranche, index) => {
         if (index < taskSchedule.length) {
-            taskSchedule[index].push(...tranche);
+            // Filter out wake_up tasks that already exist in the target tranche
+            // to prevent duplicate wake_ups from independent scheduler calls
+            const filtered = tranche.filter(t =>
+                t.type !== 'wake_up' || !taskSchedule[index].some(existing => existing.type === 'wake_up')
+            );
+            taskSchedule[index].push(...filtered);
         } else {
             taskSchedule.push(tranche);
         }

@@ -185,9 +185,16 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
             const [currentHour, currentMinute] = localTimeString.split(':').map(Number);
             const [endHour, endMinute] = config.tranch.endTime.split(':').map(Number);
             
-            const currentTimeMinutes = currentHour * 60 + currentMinute;
+            let effectiveCurrentMinutes = currentHour * 60 + currentMinute;
             const endTimeMinutes = endHour * 60 + endMinute;
-            const remainingMinutes = endTimeMinutes - currentTimeMinutes;
+            
+            // If before startTime, work doesn't begin until startTime — use that as effective "now"
+            if (config.tranch.startTime) {
+                const [startH, startM] = config.tranch.startTime.split(':').map(Number);
+                effectiveCurrentMinutes = Math.max(effectiveCurrentMinutes, startH * 60 + startM);
+            }
+            
+            const remainingMinutes = endTimeMinutes - effectiveCurrentMinutes;
             
             if (remainingMinutes <= 0) {
                 this.logger.info(`Past end time ${config.tranch.endTime} (${timezone}) - no tasks scheduled`);
@@ -197,7 +204,8 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
             // Estimate time per tranch: maxLength + average inter-tranch sleep
             const avgSleepMinutes = ((config.tranch.sleepLengthMin + config.tranch.sleepLengthMax) / 2) / 60000;
             const timePerTranch = config.tranch.maxLength + avgSleepMinutes;
-            const maxFittingTranches = Math.max(1, Math.floor(remainingMinutes / timePerTranch));
+            // Last tranche doesn't need a trailing sleep, so available time = remaining + avgSleep
+            const maxFittingTranches = Math.max(1, Math.floor((remainingMinutes + avgSleepMinutes) / timePerTranch));
             
             if (maxFittingTranches < tranchesAlloted) {
                 this.logger.info(`End-time boundary: reducing tranches from ${tranchesAlloted} to ${maxFittingTranches} to finish before ${config.tranch.endTime}`);
@@ -222,7 +230,6 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
                 continue;
             }
 
-            const minTranchesNeededForRemainingCalls = Math.ceil(callsRemaining / maxCallsPerTranch);
             // Use slotsRemaining (not tranchesRemaining) to calculate skip probability
             // so we never skip more slots than we can afford
             const maxSkippableSlots = Math.max(0, slotsRemaining - tranchesRemaining);
@@ -264,31 +271,8 @@ async function alogorithemScheduler(apiID, delayMin, delayMax, dayOfWeekOverride
             }
         }
         
-        // Check if current time is before start time (e.g., "08:00")
-        if(config.tranch.startTime) {
-            const now = new Date();
-            
-            // Convert to configured timezone (America/New_York)
-            const timezone = process.env.DAILY_PROCESS_TIMEZONE || 'America/New_York';
-            const localTimeString = now.toLocaleString('en-US', { 
-                timeZone: timezone, 
-                hour12: false,
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-            
-            const [currentHour, currentMinute] = localTimeString.split(':').map(Number);
-            const [startHour, startMinute] = config.tranch.startTime.split(':').map(Number);
-            
-            const currentTimeInMinutes = currentHour * 60 + currentMinute;
-            const startTimeInMinutes = startHour * 60 + startMinute;
-            
-            if(currentTimeInMinutes < startTimeInMinutes){
-                const waitTimeMs = (startTimeInMinutes - currentTimeInMinutes) * 60 * 1000
-                this.logger.info(`Current time ${currentHour}:${currentMinute} (${timezone}) is before start time ${config.tranch.startTime}, adding wake_up task`);
-                callsArr[0].push({type: "wake_up", calls: 1, waiting: waitTimeMs});
-            }
-        }
+        // NOTE: wake_up injection is handled centrally in getScheduledTasks, not here,
+        // to avoid duplicate wake_ups when multiple schedulers are merged.
 
         if(this.testId && config.dev.timeOutOverride){
             let lastParentIndex = callsArr.length - 1;

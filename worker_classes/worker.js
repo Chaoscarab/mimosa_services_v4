@@ -36,6 +36,7 @@ class ClientWorker extends EventEmitter {
         this.nextTimeBoundTask = null;
         this.currentTask = null;
         this.timeOfLastTask = null
+        this.trancheStartTime = null;
         this.processingQueue = false;
         this.activeOperations = new Set();
         this.timeoutHandler = null;
@@ -185,7 +186,7 @@ class ClientWorker extends EventEmitter {
             this.timeoutHandler.interrupt();
         }
         if(this.currentTask) {
-            this.scheduledTasks.unshift(this.currentTask);
+            this.scheduledTasks.unshift([this.currentTask]);
         }
         this.logger.info(`Worker ${this.id} paused`, { message: message || 'No message provided' });
         
@@ -214,7 +215,7 @@ class ClientWorker extends EventEmitter {
             this.timeoutHandler.interrupt();
         }
         if(this.currentTask) {
-            this.scheduledTasks.unshift(this.currentTask);
+            this.scheduledTasks.unshift([this.currentTask]);
         }
         
         this.logger.info(`Worker ${this.id} stopped`, { message: message || 'No message provided' });
@@ -603,25 +604,45 @@ async processAvailableTasks() {
             // Then process scheduled tasks
             else if (Array.isArray(this.scheduledTasks) && this.scheduledTasks.length > 0 && 
                      Array.isArray(this.scheduledTasks[0]) && this.scheduledTasks[0].length > 0) {
-                const originalBatchSize = this.scheduledTasks[0].length + 1; // +1 because we haven't shifted yet
-                const task = this.scheduledTasks[0].shift();
-                await executeTask(task, this);
                 
-                // Early-exit: occasionally end tranch at 80-95% completion
-                const earlyExitThreshold = config.tranch?.earlyExitThreshold || 0.80;
-                const earlyExitChance = config.tranch?.earlyExitChance || 0.12;
-                if (this.scheduledTasks[0] && this.scheduledTasks[0].length > 0) {
-                    const completionPercent = 1 - (this.scheduledTasks[0].length / originalBatchSize);
-                    if (completionPercent >= earlyExitThreshold && Math.random() < earlyExitChance) {
-                        const skipped = this.scheduledTasks[0].length;
-                        this.logger.info(`Early tranch exit at ${(completionPercent * 100).toFixed(0)}% completion, skipping ${skipped} remaining tasks`);
-                        this.scheduledTasks[0] = [];
+                // Track tranche start time for runtime duration enforcement
+                if (!this.trancheStartTime) {
+                    this.trancheStartTime = Date.now();
+                }
+                
+                // Runtime tranche time limit: if this tranche has been running longer
+                // than maxLength, end it early to stay within the daily time window.
+                const maxLengthMs = (config.tranch?.maxLength || 150) * 60 * 1000;
+                const trancheElapsed = Date.now() - this.trancheStartTime;
+                if (trancheElapsed > maxLengthMs) {
+                    const remaining = this.scheduledTasks[0].length;
+                    this.logger.info(`Tranche time limit reached (${Math.round(trancheElapsed / 60000)}min > ${config.tranch?.maxLength || 150}min), ending with ${remaining} tasks remaining`);
+                    this.scheduledTasks[0] = [];
+                }
+                
+                const originalBatchSize = this.scheduledTasks[0].length; // Size before shift
+                
+                if (this.scheduledTasks[0].length > 0) {
+                    const task = this.scheduledTasks[0].shift();
+                    await executeTask(task, this);
+                    
+                    // Early-exit: occasionally end tranch at 80-95% completion
+                    const earlyExitThreshold = config.tranch?.earlyExitThreshold || 0.80;
+                    const earlyExitChance = config.tranch?.earlyExitChance || 0.12;
+                    if (this.scheduledTasks[0] && this.scheduledTasks[0].length > 0) {
+                        const completionPercent = 1 - (this.scheduledTasks[0].length / originalBatchSize);
+                        if (completionPercent >= earlyExitThreshold && Math.random() < earlyExitChance) {
+                            const skipped = this.scheduledTasks[0].length;
+                            this.logger.info(`Early tranch exit at ${(completionPercent * 100).toFixed(0)}% completion, skipping ${skipped} remaining tasks`);
+                            this.scheduledTasks[0] = [];
+                        }
                     }
                 }
                 
                 // If we just emptied this batch (completed a tranch), handle transition
                 if (this.scheduledTasks[0] && this.scheduledTasks[0].length === 0) {
                     this.scheduledTasks.shift(); // Remove completed batch
+                    this.trancheStartTime = null; // Reset for next tranche
                     // If more batches remain, sleep between tranches
                     if (this.scheduledTasks.length > 0) {
                         this.logger.info(`Tranch complete, sleeping between tranches (${this.scheduledTasks.length} batches remaining)`);
@@ -814,18 +835,7 @@ async processAvailableTasks() {
         }
     }
 
-    
-    async sleep(ms) {
-        this.logger.info(`Worker sleeping for ${ms}ms`);
-        const startTime = Date.now();
-        await new Promise(resolve => setTimeout(resolve, ms));
-        const actualDuration = Date.now() - startTime;
-        this.logger.info(`Worker sleep completed`, {
-            requested: ms,
-            actual: actualDuration,
-            difference: actualDuration - ms
-        });
-    }
+    // sleep() is bound from coreMethods/sleep.js via WorkerInitializer
 
     async testJob(){
         try{

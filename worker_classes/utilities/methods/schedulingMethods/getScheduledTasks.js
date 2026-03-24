@@ -287,6 +287,19 @@ async function getScheduledTasks() {
                 this.logger.info(`Added ${scheduledPosts.rowCount} posts to timeBoundTasks`, {
                     scheduledTimes: this.timeBoundTasks.map(t => t.scheduledTime.toISOString())
                 });
+            } else {
+                this.logger.warn('Cannot schedule posts: LINKEDIN_CREATE_POST API limits check failed', {
+                    limitDay: api.limit_day,
+                    limitWeek: api.limit_week,
+                    limitMonth: api.limit_month,
+                    callsMadeDay: api.calls_made_day,
+                    callsMadeWeek: api.calls_made_week,
+                    callsMadeMonth: api.calls_made_month,
+                    postCount: scheduledPosts.rowCount,
+                    remainingDay: apiCheck.remainingDay,
+                    remainingWeek: apiCheck.remainingWeek,
+                    remainingMonth: apiCheck.remainingMonth
+                });
             }
        }
 
@@ -324,8 +337,10 @@ async function getScheduledTasks() {
                         });
 
                         // Relabel tasks from LINKEDIN_CLASSIC_PEOPLE_SEARCH to post_engagement
+                        // Preserve control tasks (wake_up, start_week_cleanup, test_run_done)
+                        const CONTROL_TASKS = new Set(['wake_up', 'start_week_cleanup', 'test_run_done']);
                         const relabeledArr = algRes.callsArr.map(tranche =>
-                            tranche.map(task => ({ ...task, type: 'post_engagement' }))
+                            tranche.map(task => CONTROL_TASKS.has(task.type) ? task : { ...task, type: 'post_engagement' })
                         );
 
                         if (taskSchedule.length === 0) {
@@ -383,6 +398,85 @@ async function getScheduledTasks() {
 
        
 
+       // Time-budget trim: after merging multiple API schedules, a single tranche may contain
+       // tasks whose combined delay times exceed the configured tranche duration (maxLength).
+       // Redistribute overflow tasks to later tranches, or drop them if we've exceeded maxCount.
+       if (config.tranch.maxLength && taskSchedule.length > 0) {
+           const maxTranchMs = config.tranch.maxLength * 60 * 1000;
+           const BUDGET_CONTROL_TASKS = new Set(['wake_up', 'start_week_cleanup', 'start_day_cleanup', 'start_month_cleanup', 'test_run_done']);
+           // Map relabeled task types back to their API config for delay lookup
+           const TASK_TYPE_TO_API = { 'post_engagement': 'LINKEDIN_CLASSIC_PEOPLE_SEARCH' };
+
+           for (let t = 0; t < taskSchedule.length; t++) {
+               let estimatedMs = 0;
+               const kept = [];
+               const overflow = [];
+
+               for (const task of taskSchedule[t]) {
+                   if (BUDGET_CONTROL_TASKS.has(task.type)) {
+                       kept.push(task);
+                       continue;
+                   }
+                   const apiLabel = TASK_TYPE_TO_API[task.type] || task.type;
+                   const apiCfg = config.APIs?.find(a => a.label === apiLabel);
+                   const avgDelay = apiCfg ? (apiCfg.delay_min + apiCfg.delay_max) / 2 : 240000;
+                   const taskTime = avgDelay * (task.calls || 1);
+
+                   if (estimatedMs + taskTime <= maxTranchMs) {
+                       kept.push(task);
+                       estimatedMs += taskTime;
+                   } else {
+                       // Fit as many calls as possible, push the rest
+                       const callsThatFit = Math.floor((maxTranchMs - estimatedMs) / avgDelay);
+                       if (callsThatFit > 0) {
+                           kept.push({ ...task, calls: callsThatFit });
+                           estimatedMs += callsThatFit * avgDelay;
+                           overflow.push({ ...task, calls: task.calls - callsThatFit });
+                       } else {
+                           overflow.push(task);
+                       }
+                   }
+               }
+
+               taskSchedule[t] = kept;
+
+               if (overflow.length > 0) {
+                   if (t + 1 < taskSchedule.length) {
+                       taskSchedule[t + 1].unshift(...overflow);
+                   } else if (taskSchedule.length < (config.tranch.maxCount || 5)) {
+                       taskSchedule.push(overflow);
+                   } else {
+                       const droppedCalls = overflow.reduce((sum, tk) => sum + (tk.calls || 1), 0);
+                       this.logger.warn(`Time budget: dropped ${droppedCalls} calls that exceed maximum tranches`, {
+                           overflow: overflow.map(tk => ({ type: tk.type, calls: tk.calls }))
+                       });
+                   }
+               }
+           }
+
+           // Ensure total tranches fit in the working window
+           if (config.tranch.endTime && config.tranch.startTime) {
+               const [budgetStartH, budgetStartM] = config.tranch.startTime.split(':').map(Number);
+               const [budgetEndH, budgetEndM] = config.tranch.endTime.split(':').map(Number);
+               const workingMinutes = (budgetEndH * 60 + budgetEndM) - (budgetStartH * 60 + budgetStartM);
+               const avgSleepMin = ((config.tranch.sleepLengthMin || 3600000) + (config.tranch.sleepLengthMax || 10800000)) / 2 / 60000;
+               const budgetTimePerTranch = config.tranch.maxLength + avgSleepMin;
+               // Last tranche doesn't need a trailing sleep
+               const maxFitting = Math.max(1, Math.floor((workingMinutes + avgSleepMin) / budgetTimePerTranch));
+
+               if (taskSchedule.length > maxFitting) {
+                   const dropped = taskSchedule.splice(maxFitting);
+                   const droppedCalls = dropped.flat().filter(tk => !BUDGET_CONTROL_TASKS.has(tk.type)).reduce((sum, tk) => sum + (tk.calls || 1), 0);
+                   this.logger.warn(`Time budget: trimmed to ${maxFitting} tranches to fit in ${workingMinutes}min window (dropped ${droppedCalls} calls)`);
+               }
+           }
+
+           // Remove any now-empty trailing tranches
+           while (taskSchedule.length > 1 && taskSchedule[taskSchedule.length - 1].length === 0) {
+               taskSchedule.pop();
+           }
+       }
+
        // For test runs with no scheduled tasks, still need to call algorithmScheduler to get test_run_done
        if(taskSchedule.length === 0){
             this.logger.info(`No scheduled tasks for today for worker id: ${this.id}`);
@@ -418,6 +512,37 @@ async function getScheduledTasks() {
         }*/
 
 
+
+       // Centralized wake_up injection: add a single wake_up to batch 0 if before start time.
+       // This avoids duplicate wake_ups that occurred when each algorithmScheduler call
+       // independently added its own wake_up during merges.
+       if (config.tranch.startTime && taskSchedule.length > 0) {
+           // Strip any wake_ups that individual schedulers may have added
+           for (const tranche of taskSchedule) {
+               for (let i = tranche.length - 1; i >= 0; i--) {
+                   if (tranche[i].type === 'wake_up') tranche.splice(i, 1);
+               }
+           }
+
+           const timezone = process.env.DAILY_PROCESS_TIMEZONE || 'America/New_York';
+           const now = new Date();
+           const localTimeString = now.toLocaleString('en-US', {
+               timeZone: timezone,
+               hour12: false,
+               hour: '2-digit',
+               minute: '2-digit'
+           });
+           const [currentHour, currentMinute] = localTimeString.split(':').map(Number);
+           const [startHour, startMinute] = config.tranch.startTime.split(':').map(Number);
+           const currentTimeInMinutes = currentHour * 60 + currentMinute;
+           const startTimeInMinutes = startHour * 60 + startMinute;
+
+           if (currentTimeInMinutes < startTimeInMinutes) {
+               const waitTimeMs = (startTimeInMinutes - currentTimeInMinutes) * 60 * 1000;
+               this.logger.info(`Adding single wake_up task: current ${currentHour}:${currentMinute}, start ${config.tranch.startTime} (${timezone})`);
+               taskSchedule[0].unshift({ type: "wake_up", calls: 1, waiting: waitTimeMs });
+           }
+       }
 
        this.logger.info(`Returning ${taskSchedule.length} task batches for worker ${this.id}`);
        return taskSchedule;
