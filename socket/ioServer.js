@@ -51,11 +51,12 @@ async function getUserWorkspacesAndAccounts(userId, socketLogger) {
   const workspaceAccountMap = new Map(); // workspaceId -> [mediaAccountId, ...]
 
   try {
-    // Get all workspace IDs for this user (owner or member)
+    // Get all workspace IDs for this user (org member or workspace user)
     const workspaceQuery = {
       text: `SELECT DISTINCT w.id FROM "Workspace" w
-             LEFT JOIN "_WorkspaceUsers" wu ON wu."B" = w.id
-             WHERE w."ownerId" = $1 OR wu."A" = $1`,
+             LEFT JOIN "OrganizationMember" om ON om."organizationId" = w."organizationId" AND om."userId" = $1
+             LEFT JOIN "_WorkspaceUsers" wu ON wu."B" = w.id AND wu."A" = $1
+             WHERE om."userId" IS NOT NULL OR wu."A" IS NOT NULL`,
       values: [userId]
     };
     const wsResult = await rawQuery(workspaceQuery, socketLogger);

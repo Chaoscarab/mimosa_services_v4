@@ -82,11 +82,12 @@ async function authenticateFetchRequest(req, res, next) {
       throw new RouteAuthError('Missing workspace ID', 'INVALID_TOKEN');
     }
 
-    // Verify user has access to this workspace (owner or member)
+    // Verify user has access to this workspace (org member or workspace user)
     const accessQuery = {
       text: `SELECT w.id FROM "Workspace" w
+             LEFT JOIN "OrganizationMember" om ON om."organizationId" = w."organizationId" AND om."userId" = $1
              LEFT JOIN "_WorkspaceUsers" wu ON wu."B" = w.id AND wu."A" = $1
-             WHERE w.id = $2 AND (w."ownerId" = $1 OR wu."A" IS NOT NULL)
+             WHERE w.id = $2 AND (om."userId" IS NOT NULL OR wu."A" IS NOT NULL)
              LIMIT 1`,
       values: [decoded.userId, workspaceId]
     };

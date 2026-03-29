@@ -79,8 +79,16 @@ async function createTestWorkspace(userId) {
     try {
         logger.info('Creating test workspace...');
         
+        // First create an org and membership for the user
+        const testOrg = {
+            name: `Test Org ${Date.now()}`
+        };
+        const orgResult = await createRecord('Organization', testOrg, logger);
+        const orgId = orgResult.data[0].id;
+        await createRecord('OrganizationMember', { organizationId: orgId, userId, role: 'owner' }, logger);
+
         const testWorkspace = {
-            ownerId: userId,
+            organizationId: orgId,
             name: `Test Workspace ${Date.now()}`
         };
 
@@ -632,10 +640,14 @@ async function unseedTestMediaAccount(mediaAccountId) {
         const mediaAccount = mediaAccountResult.data[0];
         const workspaceId = mediaAccount.workspaceId;
         
-        // Get workspace to find user
+        // Get workspace to find organization and user
         const workspaceResult = await readRecord('Workspace', { id: workspaceId }, logger);
         const workspace = workspaceResult.data[0];
-        const userId = workspace.ownerId;
+        const orgId = workspace.organizationId;
+        // Find the owner of the organization
+        const ownerQuery = { text: `SELECT "userId" FROM "OrganizationMember" WHERE "organizationId" = $1 AND role = 'owner' LIMIT 1`, values: [orgId] };
+        const ownerResult = await rawQuery(ownerQuery, logger);
+        const userId = ownerResult.data[0]?.userId;
         
         // 1. Delete API limits
         const apiLimitsResult = await deleteManyRecords('ApiLimitsAndUsage', { mediaAccountId: [mediaAccountId] }, logger);
@@ -755,9 +767,11 @@ async function cleanupOrphanedTestData() {
         const testUserIds = testUsersResult.data.map(u => u.id);
         results.users = testUsersResult.data;
         
-        // 2. Find all workspaces owned by test users
+        // 2. Find all workspaces for test users via org membership
         const workspacesQuery = {
-            text: `SELECT * FROM "Workspace" WHERE "ownerId" = ANY($1)`,
+            text: `SELECT w.* FROM "Workspace" w
+                   INNER JOIN "OrganizationMember" om ON om."organizationId" = w."organizationId"
+                   WHERE om."userId" = ANY($1)`,
             values: [testUserIds]
         };
         const workspacesResult = await rawQuery(workspacesQuery, logger);
@@ -952,7 +966,9 @@ async function listOrphanedTestData() {
         
         // Find workspaces
         const workspacesQuery = {
-            text: `SELECT id, "ownerId", name, "createdAt" FROM "Workspace" WHERE "ownerId" = ANY($1) ORDER BY "createdAt" DESC`,
+            text: `SELECT w.id, w."organizationId", w.name, w."createdAt" FROM "Workspace" w
+                   INNER JOIN "OrganizationMember" om ON om."organizationId" = w."organizationId"
+                   WHERE om."userId" = ANY($1) ORDER BY w."createdAt" DESC`,
             values: [testUserIds]
         };
         const workspacesResult = await rawQuery(workspacesQuery, logger);
