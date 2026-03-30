@@ -1584,18 +1584,18 @@ function initializeSocketIO(server, customLogger) {
 
         // Look up the Unipile provider ID from the MediaAccount table
         const accountResult = await rawQuery(
-          'SELECT "providerId" FROM "MediaAccount" WHERE id = $1 LIMIT 1',
-          [mediaAccountId]
+          { text: 'SELECT "providerId" FROM "MediaAccount" WHERE id = $1 LIMIT 1', values: [mediaAccountId] },
+          socketLogger
         );
 
-        if (!accountResult.rows || accountResult.rows.length === 0 || !accountResult.rows[0].providerId) {
+        if (!accountResult?.success || !accountResult.data?.length || !accountResult.data[0].providerId) {
           emitWorkerEvent('series_post_search_response', mediaAccountId, {
             uuid, status: 'error', message: 'Media account not found or missing provider ID'
           });
           return;
         }
 
-        const providerId = accountResult.rows[0].providerId;
+        const providerId = accountResult.data[0].providerId;
 
         emitWorkerEvent('series_post_search_response', mediaAccountId, {
           uuid, status: 'processing', phase: 'searching', message: 'Fetching posts (page 1)…'
