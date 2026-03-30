@@ -113,6 +113,9 @@ Write a natural, engaging comment on the above post that:
 - Is an appropriate length for a LinkedIn comment (typically 1-4 sentences)
 - Does NOT use hashtags unless the style summary indicates the user commonly uses them in comments
 - Feels authentic and human, not AI-generated
+- NEVER use dashes or hyphens (-, —, –) to connect thoughts. Use periods or commas instead. Dashes are a major AI tell.
+- Use simple, everyday vocabulary. Write at a 6th-8th grade reading level. Avoid words like "intriguing", "particularly", "leverage", "game-changer", "scalable", "measurable", "trajectory", "nuanced". Write like a normal person talks.
+- Be specific. Reference exact details from the post (names, numbers, frameworks, examples). Never write vague praise like "this is valuable" or "smart approach". Point to the specific thing that caught your attention and say why.
 
 Respond with ONLY the comment text, no explanations or metadata.`;
 

@@ -9,6 +9,9 @@ const Anthropic = require('@anthropic-ai/sdk');
 const { analyzeProfile } = require('../chatbot/llm/profileAnalyzer');
 const { rankPostsByRelevance } = require('../worker_classes/utilities/llm/postRelevanceRanker');
 const { generateTestComment } = require('../worker_classes/utilities/llm/testCommentGenerator');
+const { suggestPostSearchParams, selectEntities } = require('../worker_classes/utilities/llm/postSearchSuggester');
+const { ratePostsForSeries, filterAndDeduplicate } = require('../worker_classes/utilities/llm/seriesPostRanker');
+const { performClassicPostSearch } = require('../worker_classes/utilities/fetch_requests/performClassicPostSearch');
 
 // Lazy-initialized Anthropic client — deferred until first use so env vars
 // are guaranteed to be loaded by the config system.
@@ -1455,6 +1458,297 @@ function initializeSocketIO(server, customLogger) {
       }
     };
 
+    // ── AI Post Search Suggest Handler ──────────────────────────────────────
+    // Phase 1: Generate search parameter suggestions from intent description.
+    // Phase 2 (optional): Select best entities from search results.
+    const handleAiPostSearchSuggest = async (input = {}) => {
+      try {
+        const normalized = normalizeWorkerEnvelope(input, 'ai_post_search_suggest');
+        const payload = {
+          ...input,
+          ...normalized.data,
+          mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
+        };
+
+        const { uuid, workspaceId, mediaAccountId, intentDescription, phase, phase1Suggestions, entityResults } = payload;
+
+        if (!uuid || !workspaceId || !mediaAccountId) {
+          emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId || socket.userId, {
+            uuid: uuid || 'unknown', status: 'error',
+            message: 'Missing required fields (uuid, workspaceId, mediaAccountId)'
+          });
+          return;
+        }
+
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId, {
+            uuid, status: 'error', message: 'Access denied to workspace'
+          });
+          return;
+        }
+
+        emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId, { uuid, status: 'processing' });
+
+        if (phase === 2) {
+          // Phase 2: entity selection
+          if (!intentDescription || !phase1Suggestions || !entityResults) {
+            emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId, {
+              uuid, status: 'error', message: 'Phase 2 requires intentDescription, phase1Suggestions, and entityResults'
+            });
+            return;
+          }
+
+          const result = await selectEntities(
+            getAnthropicClient(), intentDescription, phase1Suggestions, entityResults, socketLogger
+          );
+
+          if (result.success) {
+            emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId, {
+              uuid, status: 'success', phase: 2,
+              finalParams: result.finalParams,
+              analysis: result.analysis
+            });
+          } else {
+            emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId, {
+              uuid, status: 'error', message: result.error || 'Entity selection failed'
+            });
+          }
+        } else {
+          // Phase 1: generate suggestions
+          if (!intentDescription) {
+            emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId, {
+              uuid, status: 'error', message: 'intentDescription is required'
+            });
+            return;
+          }
+
+          const result = await suggestPostSearchParams(
+            getAnthropicClient(), intentDescription, socketLogger
+          );
+
+          if (result.success) {
+            emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId, {
+              uuid, status: 'success', phase: 1,
+              suggestions: result.suggestions,
+              entitySearches: result.entitySearches,
+              analysis: result.analysis
+            });
+          } else {
+            emitWorkerEvent('ai_post_search_suggest_response', mediaAccountId, {
+              uuid, status: 'error', message: result.error || 'Suggestion generation failed'
+            });
+          }
+        }
+      } catch (error) {
+        socketLogger.error('Error handling AI post search suggest:', error);
+        emitWorkerEvent('ai_post_search_suggest_response', input?.mediaAccountId || socket.userId, {
+          uuid: input?.uuid || 'unknown', status: 'error', message: 'Internal server error'
+        });
+      }
+    };
+
+    // ── Series Post Search: multi-page fetch → rate → filter → generate comments ──
+    const handleSeriesPostSearch = async (input = {}) => {
+      try {
+        const normalized = normalizeWorkerEnvelope(input, 'series_post_search');
+        const payload = {
+          ...input,
+          ...normalized.data,
+          mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
+        };
+
+        const { uuid, workspaceId, mediaAccountId, searchParams, backgroundSummary, styleSummary, intent } = payload;
+
+        if (!uuid || !workspaceId || !mediaAccountId || !searchParams) {
+          emitWorkerEvent('series_post_search_response', mediaAccountId || socket.userId, {
+            uuid: uuid || 'unknown', status: 'error',
+            message: 'Missing required fields (uuid, workspaceId, mediaAccountId, searchParams)'
+          });
+          return;
+        }
+
+        if (!backgroundSummary || !styleSummary || !intent) {
+          emitWorkerEvent('series_post_search_response', mediaAccountId, {
+            uuid, status: 'error',
+            message: 'backgroundSummary, styleSummary, and intent are all required'
+          });
+          return;
+        }
+
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          emitWorkerEvent('series_post_search_response', mediaAccountId, {
+            uuid, status: 'error', message: 'Access denied to workspace'
+          });
+          return;
+        }
+
+        // Look up the Unipile provider ID from the MediaAccount table
+        const accountResult = await rawQuery(
+          'SELECT "providerId" FROM "MediaAccount" WHERE id = $1 LIMIT 1',
+          [mediaAccountId]
+        );
+
+        if (!accountResult.rows || accountResult.rows.length === 0 || !accountResult.rows[0].providerId) {
+          emitWorkerEvent('series_post_search_response', mediaAccountId, {
+            uuid, status: 'error', message: 'Media account not found or missing provider ID'
+          });
+          return;
+        }
+
+        const providerId = accountResult.rows[0].providerId;
+
+        emitWorkerEvent('series_post_search_response', mediaAccountId, {
+          uuid, status: 'processing', phase: 'searching', message: 'Fetching posts (page 1)…'
+        });
+
+        // ── Phase 1: Fetch up to 3 pages of posts ─────────────────────────
+        const allPosts = [];
+        let cursor = null;
+        const maxPages = 3;
+
+        for (let page = 1; page <= maxPages; page++) {
+          const searchResult = await performClassicPostSearch(
+            providerId, socketLogger, searchParams, cursor
+          );
+
+          if (searchResult.error) {
+            socketLogger.warn(`Series search page ${page} failed`, { error: searchResult.error });
+            break;
+          }
+
+          const items = searchResult.response?.items || [];
+          allPosts.push(...items);
+          cursor = searchResult.response?.cursor || null;
+
+          socketLogger.info(`Series search page ${page} complete`, {
+            itemsThisPage: items.length,
+            totalSoFar: allPosts.length,
+            hasCursor: !!cursor
+          });
+
+          emitWorkerEvent('series_post_search_response', mediaAccountId, {
+            uuid, status: 'processing', phase: 'searching',
+            message: `Fetched page ${page} (${allPosts.length} posts total)…`
+          });
+
+          if (!cursor) break; // No more pages
+          if (page < maxPages) {
+            // Wait 1-3 seconds between searches
+            const delay = 1000 + Math.random() * 2000;
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+        }
+
+        if (allPosts.length === 0) {
+          emitWorkerEvent('series_post_search_response', mediaAccountId, {
+            uuid, status: 'error', message: 'No posts found across all pages'
+          });
+          return;
+        }
+
+        // ── Phase 2: AI rates all posts ────────────────────────────────────
+        emitWorkerEvent('series_post_search_response', mediaAccountId, {
+          uuid, status: 'processing', phase: 'rating',
+          message: `Rating ${allPosts.length} posts…`
+        });
+
+        const rateResult = await ratePostsForSeries(
+          getAnthropicClient(), allPosts, backgroundSummary, intent, socketLogger
+        );
+
+        if (!rateResult.success) {
+          emitWorkerEvent('series_post_search_response', mediaAccountId, {
+            uuid, status: 'error', message: rateResult.error || 'Post rating failed'
+          });
+          return;
+        }
+
+        // ── Phase 3: Filter and de-duplicate ───────────────────────────────
+        const qualifying = filterAndDeduplicate(rateResult.ratings, 7);
+
+        socketLogger.info('Series rating complete', {
+          totalRated: rateResult.ratings.length,
+          qualifying: qualifying.length,
+          allRatings: rateResult.ratings.map(r => ({ id: r.id, rating: r.rating }))
+        });
+
+        if (qualifying.length === 0) {
+          emitWorkerEvent('series_post_search_response', mediaAccountId, {
+            uuid, status: 'success', phase: 'complete',
+            posts: allPosts,
+            ratings: rateResult.ratings,
+            qualifying: [],
+            comments: [],
+            message: 'No posts scored above 7 after filtering'
+          });
+          return;
+        }
+
+        // Build a lookup map for quick post retrieval
+        const postMap = new Map();
+        for (const p of allPosts) {
+          if (p.id) postMap.set(p.id, p);
+        }
+
+        // ── Phase 4: Generate comments for each qualifying post ────────────
+        emitWorkerEvent('series_post_search_response', mediaAccountId, {
+          uuid, status: 'processing', phase: 'commenting',
+          message: `Generating comments for ${qualifying.length} posts…`
+        });
+
+        const comments = [];
+        for (let i = 0; i < qualifying.length; i++) {
+          const q = qualifying[i];
+          const post = postMap.get(q.id);
+          if (!post) {
+            socketLogger.warn('Qualifying post not found in post map', { id: q.id });
+            continue;
+          }
+
+          emitWorkerEvent('series_post_search_response', mediaAccountId, {
+            uuid, status: 'processing', phase: 'commenting',
+            message: `Generating comment ${i + 1} of ${qualifying.length}…`
+          });
+
+          const commentResult = await generateTestComment(
+            getAnthropicClient(),
+            post.text || '',
+            post.author || {},
+            styleSummary,
+            backgroundSummary,
+            intent,
+            socketLogger
+          );
+
+          comments.push({
+            postId: q.id,
+            rating: q.rating,
+            authorId: q.authorId,
+            comment: commentResult.success ? commentResult.comment : null,
+            error: commentResult.success ? null : commentResult.error
+          });
+        }
+
+        // ── Done — send everything back ────────────────────────────────────
+        emitWorkerEvent('series_post_search_response', mediaAccountId, {
+          uuid,
+          status: 'success',
+          phase: 'complete',
+          posts: allPosts,
+          ratings: rateResult.ratings,
+          qualifying,
+          comments,
+          message: `Generated ${comments.filter(c => c.comment).length} comments for ${qualifying.length} qualifying posts`
+        });
+
+      } catch (error) {
+        socketLogger.error('Error in series post search:', error);
+        emitWorkerEvent('series_post_search_response', input?.mediaAccountId || socket.userId, {
+          uuid: input?.uuid || 'unknown', status: 'error', message: 'Internal server error'
+        });
+      }
+    };
+
     socket.on('action:submit', async (payload = {}) => {
       socketLogger.info('action:submit received', {
         userId: socket.userId,
@@ -1511,6 +1805,12 @@ function initializeSocketIO(server, customLogger) {
           break;
         case 'test_generate_comment':
           await handleTestGenerateComment(actionPayload);
+          break;
+        case 'ai_post_search_suggest':
+          await handleAiPostSearchSuggest(actionPayload);
+          break;
+        case 'series_post_search':
+          await handleSeriesPostSearch(actionPayload);
           break;
         default:
           emitWorkerError(

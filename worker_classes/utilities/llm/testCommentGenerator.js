@@ -42,6 +42,9 @@ ${intent}
 5. **Subtly steer, never pitch** — The comment should naturally open a door toward your intent through genuine conversation, NOT through direct promotion.
 6. **No hashtags** in comments unless the style summary specifically shows the person uses them in comments.
 7. **No AI tells** — Avoid phrases like "I completely agree", "spot on", "this resonates", "love this take", "couldn't agree more".
+8. **NEVER use dashes or hyphens** (-, —, –) to connect thoughts or clauses. Use periods, commas, or just start a new sentence. Dashes are a major AI tell.
+9. **Simple vocabulary only** — Write at a 6th-8th grade reading level. Avoid fancy words like "intriguing", "particularly", "leverage", "game-changer", "scalable", "measurable", "trajectory", "nuanced", "implications", "compelling". Use words a normal person would actually say out loud.
+10. **Be extremely specific** — Reference exact details from the post (names, numbers, frameworks, specific examples the author mentioned). Never make general statements like "smart strategy" or "this is valuable". Point to the exact thing that caught your eye and explain why in plain language.
 
 Respond with ONLY the comment text. No explanations, no metadata, no quotation marks around the response.`;
 
