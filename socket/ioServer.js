@@ -1407,7 +1407,7 @@ function initializeSocketIO(server, customLogger) {
           mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
         };
 
-        const { uuid, workspaceId, mediaAccountId, post, styleSummary, backgroundSummary, intent } = payload;
+        const { uuid, workspaceId, mediaAccountId, post, styleSummary, backgroundSummary, intent, allowStories } = payload;
 
         if (!uuid || !workspaceId || !mediaAccountId) {
           emitWorkerEvent('test_generate_comment_response', mediaAccountId || socket.userId, {
@@ -1438,7 +1438,7 @@ function initializeSocketIO(server, customLogger) {
         const postContent = post.text || '';
 
         const result = await generateTestComment(
-          getAnthropicClient(), postContent, postAuthor, styleSummary, backgroundSummary, intent, socketLogger
+          getAnthropicClient(), postContent, postAuthor, styleSummary, backgroundSummary, intent, socketLogger, { allowStories: !!allowStories }
         );
 
         if (result.success) {
@@ -1557,7 +1557,7 @@ function initializeSocketIO(server, customLogger) {
           mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
         };
 
-        const { uuid, workspaceId, mediaAccountId, searchParams, backgroundSummary, styleSummary, intent } = payload;
+        const { uuid, workspaceId, mediaAccountId, searchParams, backgroundSummary, styleSummary, intent, allowStories } = payload;
 
         if (!uuid || !workspaceId || !mediaAccountId || !searchParams) {
           emitWorkerEvent('series_post_search_response', mediaAccountId || socket.userId, {
@@ -1717,7 +1717,8 @@ function initializeSocketIO(server, customLogger) {
             styleSummary,
             backgroundSummary,
             intent,
-            socketLogger
+            socketLogger,
+            { allowStories: !!allowStories }
           );
 
           comments.push({

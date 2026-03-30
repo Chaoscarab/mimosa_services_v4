@@ -17,7 +17,7 @@
  * @param {Object} logger
  * @returns {Promise<{success: boolean, comment?: string, error?: string}>}
  */
-async function generateTestComment(client, postContent, postAuthor, styleSummary, backgroundSummary, intent, logger) {
+async function generateTestComment(client, postContent, postAuthor, styleSummary, backgroundSummary, intent, logger, { allowStories = false } = {}) {
     const prompt = `You are writing a LinkedIn comment AS a specific person. You must perfectly match their voice and writing style while adding genuine value to the conversation.
 
 ## WHO YOU ARE WRITING AS:
@@ -45,6 +45,10 @@ ${intent}
 8. **NEVER use dashes or hyphens** (-, —, –) to connect thoughts or clauses. Use periods, commas, or just start a new sentence. Dashes are a major AI tell.
 9. **Simple vocabulary only** — Write at a 6th-8th grade reading level. Avoid fancy words like "intriguing", "particularly", "leverage", "game-changer", "scalable", "measurable", "trajectory", "nuanced", "implications", "compelling". Use words a normal person would actually say out loud.
 10. **Be extremely specific** — Reference exact details from the post (names, numbers, frameworks, specific examples the author mentioned). Never make general statements like "smart strategy" or "this is valuable". Point to the exact thing that caught your eye and explain why in plain language.
+11. **No random capitalization** — NEVER capitalize entire words for emphasis (e.g. "HALF", "SEEN", "THIS"). Write in normal sentence case at all times.
+12. **No lead-in prefixes** — Never start a comment with "Quick question:" or any similar prefix. Just say what you want to say directly.
+13. **Never use the author's name** — Do not address the post author by name (e.g. "Ben," or "Michal,"). LinkedIn comments that start with someone's name look unnatural and scripted. Just start talking about the content.
+${!allowStories ? '14. **No fabricated stories or anecdotes** — Do NOT make up personal experiences, stories, or anecdotes. You may reference the post content and share genuine professional insights, but never fabricate a scenario like "I once had a client who…" or "Last week I…" because these are made up and dishonest.' : ''}
 
 Respond with ONLY the comment text. No explanations, no metadata, no quotation marks around the response.`;
 

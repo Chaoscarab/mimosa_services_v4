@@ -90,7 +90,7 @@ Provide a comprehensive, structured style summary that another AI could use as a
  * @param {Object} logger - Logger instance
  * @returns {Promise<{success: boolean, comment?: string, error?: string}>}
  */
-async function generateComment(client, postContent, styleSummary, chatHistory, logger) {
+async function generateComment(client, postContent, styleSummary, chatHistory, logger, { allowStories = false } = {}) {
     let historyContext = '';
     if (chatHistory && chatHistory.length > 0) {
         historyContext = `\n\n**RECENT COMMENTS/MESSAGES BY THIS USER (for additional voice reference):**\n${chatHistory.map((msg, i) => `${i + 1}. ${msg}`).join('\n')}`;
@@ -116,6 +116,10 @@ Write a natural, engaging comment on the above post that:
 - NEVER use dashes or hyphens (-, —, –) to connect thoughts. Use periods or commas instead. Dashes are a major AI tell.
 - Use simple, everyday vocabulary. Write at a 6th-8th grade reading level. Avoid words like "intriguing", "particularly", "leverage", "game-changer", "scalable", "measurable", "trajectory", "nuanced". Write like a normal person talks.
 - Be specific. Reference exact details from the post (names, numbers, frameworks, examples). Never write vague praise like "this is valuable" or "smart approach". Point to the specific thing that caught your attention and say why.
+- NEVER capitalize entire words for emphasis (e.g. "HALF", "SEEN", "THIS"). Write in normal sentence case at all times.
+- Never start a comment with "Quick question:" or any similar lead-in prefix. Just state your thought directly.
+- Do NOT address the post author by name (e.g. "Ben," or "Michal,"). Just start talking about the content.
+${!allowStories ? '- Do NOT make up personal experiences, stories, or anecdotes. Never fabricate scenarios like "I once had a client who…" or "Last week I…" because these are dishonest.' : ''}
 
 Respond with ONLY the comment text, no explanations or metadata.`;
 
