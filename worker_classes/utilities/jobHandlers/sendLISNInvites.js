@@ -108,6 +108,28 @@ async function sendLISNInvites () {
         }
         let message = messageResult.data[0];
 
+        // Load message B if A/B testing is enabled
+        let messageB = null;
+        if (activeInviteSequence.useMessageB && activeInviteSequence.connectionMessageBId) {
+            let messageBResult = await readRecord('connectionmessage', {id: activeInviteSequence.connectionMessageBId}, this.logger);
+            if (messageBResult && messageBResult.success && messageBResult.rowCount > 0) {
+                messageB = messageBResult.data[0];
+                this.logger.info('A/B testing enabled - loaded message B', {
+                    messageAId: message.id,
+                    messageBId: messageB.id,
+                    messageAName: message.name,
+                    messageBName: messageB.name
+                });
+            } else {
+                this.logger.warn('A/B testing enabled but message B not found, using message A only', {
+                    connectionMessageBId: activeInviteSequence.connectionMessageBId
+                });
+            }
+        }
+
+        // Track which message to use next (alternates A/B)
+        let useMessageBNext = false;
+
         this.logger.info('Retrieved saved form from database', {
             savedFormKeys: Object.keys(savedForm),
             savedFormSample: savedForm
@@ -394,15 +416,21 @@ async function sendLISNInvites () {
                         break;
                     }
 
+                    // Select which message to use (A/B alternation)
+                    const currentMessage = (messageB && useMessageBNext) ? messageB : message;
+                    const isUsingMessageB = (messageB && useMessageBNext);
+                    
                     // Personalize the message with the profile's first name
-                    const personalizedMessage = personalizeMessage(message.messageText, profile.first_name);
+                    const personalizedMessage = personalizeMessage(currentMessage.messageText, profile.first_name);
                     
                     this.logger.info('Sending personalized invite', {
                         profileId: profile.id,
                         profileName: profile.name,
                         firstName: profile.first_name,
                         cleanedFirstName: cleanFirstName(profile.first_name),
-                        hasFirstNamePlaceholder: message.messageText.includes('first_name')
+                        hasFirstNamePlaceholder: currentMessage.messageText.includes('first_name'),
+                        messageVariant: isUsingMessageB ? 'B' : 'A',
+                        messageId: currentMessage.id
                     });
 
                     this.sendNotification(`Sending invite to ${profile.first_name ? profile.first_name + (profile.name ? ' (' + profile.name + ')' : '') : profile.name || 'unknown profile'}`);
@@ -487,15 +515,19 @@ async function sendLISNInvites () {
                         this.logger.info(`Successfully sent LinkedIn invite to profile ${profile.id}`);
                     }
 
-                    // Create invitation record in database
+                    // Create invitation record in database with tracking fields
                     try {
                         await createInvitation(inviteResult.response.invitation_id, profile.id, this.mediaAccountId, {
                             invitedUserName: profile.name || null,
-                            connectionMessageId: message.id || null
+                            connectionMessageId: currentMessage.id || null,
+                            peopleSearchId: savedForm.id || null,
+                            campaignId: activeInviteSequence.id || null
                         });
                         this.logger.info(`Created invitation record for profile ${profile.id}`, {
                             inviteId: inviteResult.response.invitation_id,
-                            invitedUserId: profile.id
+                            invitedUserId: profile.id,
+                            messageVariant: isUsingMessageB ? 'B' : 'A',
+                            campaignId: activeInviteSequence.id
                         });
                     } catch (inviteDbError) {
                         this.logger.error('Error creating invitation record in database', {
@@ -504,6 +536,24 @@ async function sendLISNInvites () {
                             inviteId: inviteResult.response.invitation_id
                         });
                         // Don't throw - invitation was sent successfully, just logging failed
+                    }
+
+                    // Increment sent counts on the campaign
+                    try {
+                        const abSentField = isUsingMessageB ? '"sentCountB"' : '"sentCountA"';
+                        await rawQuery({
+                            text: `UPDATE "snpeoplesearch_connectionmessage" 
+                                   SET "sentCount" = "sentCount" + 1, ${abSentField} = ${abSentField} + 1, "updatedAt" = NOW()
+                                   WHERE id = $1`,
+                            values: [activeInviteSequence.id]
+                        }, this.logger);
+                    } catch (countErr) {
+                        this.logger.warn('Failed to increment sent count on campaign', { error: countErr.message });
+                    }
+
+                    // Alternate to the other message for next invite
+                    if (messageB) {
+                        useMessageBNext = !useMessageBNext;
                     }
 
                     // Update send API call count (only count successful calls)

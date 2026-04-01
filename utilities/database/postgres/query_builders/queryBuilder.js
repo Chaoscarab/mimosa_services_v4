@@ -32,7 +32,7 @@ const getActiveInviteSequence = (id) => {
 
 const getActiveSNInviteSequence = (id) => {
     const query = {
-                    text: `SELECT id, "peopleSearchId", "connectionMessageId" FROM "snpeoplesearch_connectionmessage" WHERE "mediaAccountId" = $1 AND ("scheduledDate" IS NULL OR DATE("scheduledDate") <= CURRENT_DATE) AND "isActive" = TRUE AND "isCompleted" = FALSE;`,
+                    text: `SELECT id, "peopleSearchId", "connectionMessageId", "connectionMessageBId", "useMessageB" FROM "snpeoplesearch_connectionmessage" WHERE "mediaAccountId" = $1 AND ("scheduledDate" IS NULL OR DATE("scheduledDate") <= CURRENT_DATE) AND "isActive" = TRUE AND "isCompleted" = FALSE;`,
                     values: [id]
                 };
     return query;

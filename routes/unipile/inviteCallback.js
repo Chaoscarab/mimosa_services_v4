@@ -2,7 +2,7 @@ const config = require('@config');
 const express = require('express');
 const router = express.Router();
 const { readRecord } = require('../../utilities/database/postgres/queries/CorePgCRUD');
-const { deleteInvitationsByUserIds } = require('../../utilities/database/postgres/inviteDbManagement/inviteCrud');
+const { findInvitationByProviderUser, updateInvitationStatus, incrementCampaignAccepted } = require('../../utilities/database/postgres/inviteDbManagement/inviteCrud');
 const { AppLogger } = require('../../utilities/winston/winston');
 
 // Initialize logger
@@ -69,11 +69,11 @@ router.post('/new-relation', async (req, res) => {
         });
 
         // Find the MediaAccount by Unipile account_id
-        const mediaAccount = await readRecord('MediaAccount', {
-            provider_id: account_id
+        const mediaAccountResult = await readRecord('MediaAccount', {
+            providerId: account_id
         });
 
-        if (!mediaAccount) {
+        if (!mediaAccountResult || !mediaAccountResult.success || mediaAccountResult.rowCount === 0) {
             logger.warn('MediaAccount not found for Unipile account_id', { account_id });
             return res.status(404).json({
                 success: false,
@@ -81,24 +81,43 @@ router.post('/new-relation', async (req, res) => {
             });
         }
 
+        const mediaAccount = mediaAccountResult.data[0];
+
         logger.info('Found MediaAccount', {
             mediaAccountId: mediaAccount.id,
             unipileAccountId: account_id
         });
 
-        // Delete the invitation record (invitation was accepted)
-        const deletedCount = await deleteInvitationsByUserIds(
-            [user_provider_id],
-            mediaAccount.id
-        );
+        // Find the invitation record for this user
+        const invitation = await findInvitationByProviderUser(user_provider_id, mediaAccount.id);
 
         const duration = Date.now() - startTime;
 
-        if (deletedCount > 0) {
+        if (invitation) {
+            // Update invitation status from pending to accepted
+            await updateInvitationStatus(invitation.id, 'accepted');
+
+            // If the invitation has a campaign, increment the accepted count
+            if (invitation.campaignId) {
+                try {
+                    await incrementCampaignAccepted(invitation.campaignId, invitation.connectionMessageId);
+                    logger.info('Incremented campaign accepted count', {
+                        campaignId: invitation.campaignId,
+                        connectionMessageId: invitation.connectionMessageId
+                    });
+                } catch (campaignErr) {
+                    logger.warn('Failed to increment campaign accepted count', {
+                        campaignId: invitation.campaignId,
+                        error: campaignErr.message
+                    });
+                }
+            }
+
             logger.info('Successfully processed new_relation webhook', {
                 mediaAccountId: mediaAccount.id,
                 user_provider_id,
-                deletedInvitations: deletedCount,
+                invitationId: invitation.id,
+                campaignId: invitation.campaignId,
                 duration
             });
 
@@ -109,11 +128,12 @@ router.post('/new-relation', async (req, res) => {
                     mediaAccountId: mediaAccount.id,
                     user_provider_id,
                     user_full_name,
-                    deletedInvitations: deletedCount
+                    invitationUpdated: true,
+                    campaignId: invitation.campaignId
                 }
             });
         } else {
-            // No invitation record found (maybe already deleted, or invitation sent outside the system)
+            // No invitation record found (invitation sent outside the system or already processed)
             logger.info('No invitation record found for accepted connection', {
                 mediaAccountId: mediaAccount.id,
                 user_provider_id,
@@ -127,7 +147,7 @@ router.post('/new-relation', async (req, res) => {
                     mediaAccountId: mediaAccount.id,
                     user_provider_id,
                     user_full_name,
-                    deletedInvitations: 0
+                    invitationUpdated: false
                 }
             });
         }

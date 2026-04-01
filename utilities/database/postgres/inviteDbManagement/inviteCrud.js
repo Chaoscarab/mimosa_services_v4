@@ -76,17 +76,17 @@ async function checkExistingInvitations(invitedUserIds, mediaAccountId) {
  */
 async function createInvitation(inviteId, invitedUserId, mediaAccountId, extras = {}) {
     const id = createId();
-    const { invitedUserName = null, connectionMessageId = null } = extras;
+    const { invitedUserName = null, connectionMessageId = null, peopleSearchId = null, campaignId = null } = extras;
     
     const query = {
         text: `
-            INSERT INTO "Invitation" (id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", "connectionMessageId", "createdAt", "updatedAt")
-            VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
+            INSERT INTO "Invitation" (id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", "connectionMessageId", "status", "peopleSearchId", "campaignId", "createdAt", "updatedAt")
+            VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8, NOW(), NOW())
             ON CONFLICT ("invitedUserId", "mediaAccountId") 
             DO UPDATE SET "updatedAt" = NOW()
-            RETURNING id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", "connectionMessageId", "createdAt", "updatedAt"
+            RETURNING id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", "connectionMessageId", "status", "peopleSearchId", "campaignId", "createdAt", "updatedAt"
         `,
-        values: [id, inviteId, invitedUserId, mediaAccountId, invitedUserName, connectionMessageId]
+        values: [id, inviteId, invitedUserId, mediaAccountId, invitedUserName, connectionMessageId, peopleSearchId, campaignId]
     };
 
     try {
@@ -197,10 +197,114 @@ async function batchCreateInvitations(invitations) {
     }
 }
 
+/**
+ * Find a pending invitation by invitedUserId and mediaAccountId
+ * @param {string} invitedUserId - LinkedIn provider user ID
+ * @param {string} mediaAccountId - Media account ID
+ * @returns {Promise<Object|null>} Invitation record or null
+ */
+async function findInvitationByProviderUser(invitedUserId, mediaAccountId) {
+    const query = {
+        text: `
+            SELECT id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", 
+                   "connectionMessageId", "status", "peopleSearchId", "campaignId", "createdAt", "updatedAt"
+            FROM "Invitation"
+            WHERE "invitedUserId" = $1
+            AND "mediaAccountId" = $2
+            LIMIT 1
+        `,
+        values: [invitedUserId, mediaAccountId]
+    };
+
+    try {
+        const result = await pool.query(query);
+        return result.rows.length > 0 ? result.rows[0] : null;
+    } catch (error) {
+        console.error('Error finding invitation by provider user:', error);
+        throw error;
+    }
+}
+
+/**
+ * Update an invitation's status
+ * @param {string} id - Invitation record ID
+ * @param {string} status - New status ("pending" | "accepted")
+ * @returns {Promise<Object>} Updated invitation record
+ */
+async function updateInvitationStatus(id, status) {
+    const query = {
+        text: `
+            UPDATE "Invitation"
+            SET "status" = $1, "updatedAt" = NOW()
+            WHERE id = $2
+            RETURNING *
+        `,
+        values: [status, id]
+    };
+
+    try {
+        const result = await pool.query(query);
+        return result.rows[0];
+    } catch (error) {
+        console.error('Error updating invitation status:', error);
+        throw error;
+    }
+}
+
+/**
+ * Increment the accepted count on an SNPeopleSearchConnectionMessage campaign
+ * Also increments the specific A/B accepted count based on which message was used
+ * @param {string} campaignId - SNPeopleSearchConnectionMessage ID
+ * @param {string|null} connectionMessageId - The message ID that was used (to determine A vs B)
+ * @returns {Promise<Object>} Updated campaign record
+ */
+async function incrementCampaignAccepted(campaignId, connectionMessageId) {
+    // First get the campaign to determine if this was message A or B
+    const campaignQuery = {
+        text: `SELECT "connectionMessageId", "connectionMessageBId" FROM "snpeoplesearch_connectionmessage" WHERE id = $1`,
+        values: [campaignId]
+    };
+
+    try {
+        const campaignResult = await pool.query(campaignQuery);
+        if (campaignResult.rows.length === 0) {
+            console.error('Campaign not found for incrementing accepted count:', campaignId);
+            return null;
+        }
+
+        const campaign = campaignResult.rows[0];
+        const isMessageB = connectionMessageId && campaign.connectionMessageBId && 
+                           connectionMessageId === campaign.connectionMessageBId;
+
+        const abField = isMessageB ? '"acceptedCountB"' : '"acceptedCountA"';
+
+        const updateQuery = {
+            text: `
+                UPDATE "snpeoplesearch_connectionmessage"
+                SET "acceptedCount" = "acceptedCount" + 1,
+                    ${abField} = ${abField} + 1,
+                    "updatedAt" = NOW()
+                WHERE id = $1
+                RETURNING *
+            `,
+            values: [campaignId]
+        };
+
+        const result = await pool.query(updateQuery);
+        return result.rows[0];
+    } catch (error) {
+        console.error('Error incrementing campaign accepted count:', error);
+        throw error;
+    }
+}
+
 module.exports = {
     checkExistingInvitations,
     createInvitation,
     invitationExists,
     deleteInvitationsByUserIds,
-    batchCreateInvitations
+    batchCreateInvitations,
+    updateInvitationStatus,
+    findInvitationByProviderUser,
+    incrementCampaignAccepted
 };
