@@ -1,5 +1,6 @@
 const Anthropic = require('@anthropic-ai/sdk');
 const { generateWithFilter } = require('./bannedPhraseFilter');
+const { findConflictingResearch } = require('./researchFinder');
 
 /**
  * Create a per-worker Anthropic client instance.
@@ -96,8 +97,15 @@ async function generateComment(client, postContent, chatHistory, logger, { allow
         historyContext = `\n\n**RECENT COMMENTS/MESSAGES BY THIS USER (for additional voice reference):**\n${chatHistory.map((msg, i) => `${i + 1}. ${msg}`).join('\n')}`;
     }
 
+    // Step 1: Find conflicting research
+    const researchResult = await findConflictingResearch(client, postContent, logger);
+    const researchContext = researchResult.success && researchResult.research
+        ? `\n\n**RESEARCH CONTEXT (use this to inform your comment — do NOT cite the study or mention it's from research):**\n${researchResult.research}`
+        : '';
+
     const prompt = `You are a LinkedIn engagement specialist. Your task is to write a natural comment on a LinkedIn post.
 ${historyContext}
+${researchContext}
 
 **LINKEDIN POST TO COMMENT ON:**
 ${postContent}
@@ -105,8 +113,8 @@ ${postContent}
 ---
 
 Write a natural, engaging comment on the above post that:
-- Do NOT parrot or acknowledge the post content. NEVER open by restating, summarizing, or calling out something from the post (e.g. "That 34% jump...", "The fact that...", "That stat about..."). Jump straight to your own substantive take.
-- Share a substantive insight, opinion, or related thought. Do NOT give generic praise or vague observations.
+- Do NOT parrot or acknowledge the post content. NEVER open by restating, summarizing, or calling out something from the post. Jump straight to your own take.
+- If research context is provided above, use it to politely disagree with or correct the post on the conflicting point. Present the counter-information as something you personally know, not as something from a study. Do NOT cite any source, paper, or article. If no research context is provided, still add a substantive opinion or insight.
 - Is an appropriate length for a LinkedIn comment (typically 1-4 sentences)
 - Does NOT use hashtags
 - Feels authentic and human, not AI-generated

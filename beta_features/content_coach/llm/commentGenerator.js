@@ -11,6 +11,7 @@
  */
 
 const { generateWithFilter } = require('../../../worker_classes/utilities/llm/bannedPhraseFilter');
+const { findConflictingResearch } = require('../../../worker_classes/utilities/llm/researchFinder');
 
 /**
  * @param {Object} client - Anthropic SDK client
@@ -29,6 +30,12 @@ async function generateEngagementComment(client, postContent, postAuthor, backgr
         previousContext = `\n\n## PREVIOUS COMMENTS WE'VE MADE (do NOT repeat similar patterns):\n${previousComments.slice(-5).map((c, i) => `${i + 1}. "${c}"`).join('\n')}`;
     }
 
+    // Step 1: Find conflicting research
+    const researchResult = await findConflictingResearch(client, postContent, logger);
+    const researchContext = researchResult.success && researchResult.research
+        ? `\n\n## RESEARCH CONTEXT (use this to inform your comment — do NOT cite the study or mention it's from research):\n${researchResult.research}`
+        : '';
+
     const prompt = `You are writing a LinkedIn comment AS a specific person. You must add genuine value to the conversation.
 
 ## WHO YOU ARE WRITING AS:
@@ -45,14 +52,15 @@ ${engagementAngle}
 ## UNDERLYING GOAL (be subtle — do NOT pitch or sell):
 ${campaignGoal}
 ${previousContext}
+${researchContext}
 
 ## CRITICAL RULES:
 1. **Sound human** — This must read like a real person wrote it. Vary sentence length. Use natural language with occasional imperfections.
-2. **Do NOT parrot or acknowledge the post** — NEVER open your comment by restating, summarizing, or calling out something from the post (e.g. "That 34% jump...", "The fact that...", "That stat about...", "The [X] shift is huge"). Real commenters don't recap the post. They just jump straight to their own substantive take. Start with YOUR opinion, reaction, or related thought, not a reference to the post content.
-3. **Add genuine value** — Share a substantive insight, opinion, or related experience. Do NOT give generic praise like "Great post!" or "Thanks for sharing!" or vague observations like "this makes sense".
-3. **Be concise** — LinkedIn comments are typically 1-4 sentences. Do not write a mini-essay.
-4. **Subtly steer, never pitch** — The comment should naturally open a door toward your goal through genuine conversation, NOT through direct promotion. Think of planting seeds, not closing deals.
-5. **No hashtags** in comments.
+2. **Do NOT parrot or acknowledge the post** — NEVER open your comment by restating, summarizing, or calling out something from the post. Jump straight to your own take.
+3. **Push back using your knowledge** — If research context is provided above, use it to politely disagree with or correct the post on the conflicting point. Present the counter-information as something you personally know, not as something from a study. Do NOT cite any source, paper, or article. If no research context is provided, still add a substantive opinion or insight.
+4. **Be concise** — LinkedIn comments are typically 1-4 sentences. Do not write a mini-essay.
+5. **Subtly steer, never pitch** — The comment should naturally open a door toward your goal through genuine conversation, NOT through direct promotion. Think of planting seeds, not closing deals.
+6. **No hashtags** in comments.
 6. **No AI tells** — Avoid these phrases completely, they are BANNED: "I completely agree", "spot on", "this resonates", "love this take", "couldn't agree more", "fascinating", "hits hard", "what strikes me", "caught my eye", "catches my attention", "the real question is", "the real insight", "I've seen this pattern", "I've seen this same pattern", "resonate", "from an operations standpoint", "from a [X] standpoint", "what really catches", "tells the real story".
 7. **Vary approach** — If previous comments are provided, use a different angle/structure than what you've already written.
 8. **NEVER use dashes or hyphens** (-, —, –) to connect thoughts or clauses. Use periods, commas, or just start a new sentence. Dashes are a major AI tell.
