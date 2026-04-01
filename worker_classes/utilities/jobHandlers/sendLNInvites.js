@@ -344,7 +344,8 @@ async function sendLNInvites () {
                                 await createInvitation(
                                     `already-invited-${profile.id}`, 
                                     profile.id, 
-                                    this.mediaAccountId
+                                    this.mediaAccountId,
+                                    { invitedUserName: profile.name || null, connectionMessageId: message.id || null }
                                 );
                                 this.logger.info(`Created invitation record for externally-invited profile ${profile.id}`, {
                                     invitedUserId: profile.id,
@@ -403,7 +404,10 @@ async function sendLNInvites () {
 
                     // Create invitation record in database
                     try {
-                        await createInvitation(inviteResult.response.invitation_id, profile.id, this.mediaAccountId);
+                        await createInvitation(inviteResult.response.invitation_id, profile.id, this.mediaAccountId, {
+                            invitedUserName: profile.name || null,
+                            connectionMessageId: message.id || null
+                        });
                         this.logger.info(`Created invitation record for profile ${profile.id}`, {
                             inviteId: inviteResult.response.invitation_id,
                             invitedUserId: profile.id

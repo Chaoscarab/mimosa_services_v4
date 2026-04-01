@@ -51,7 +51,6 @@ async function commentOnPost(data) {
             this.anthropic,
             post.text,
             post.authorName || 'Author',
-            styleSummary,
             backgroundSummary,
             campaignGoal,
             engagementAngle || 'thoughtful engagement',

@@ -1,4 +1,5 @@
 const Anthropic = require('@anthropic-ai/sdk');
+const { generateWithFilter } = require('./bannedPhraseFilter');
 
 /**
  * Create a per-worker Anthropic client instance.
@@ -82,24 +83,20 @@ Provide a comprehensive, structured style summary that another AI could use as a
 }
 
 /**
- * Generate a LinkedIn comment in the user's voice for a given post.
+ * Generate a LinkedIn comment for a given post.
  * @param {Object} client - Anthropic SDK client instance
  * @param {string} postContent - The LinkedIn post to comment on
- * @param {string} styleSummary - The user's writing style summary
  * @param {string[]} chatHistory - Recent comments/messages for additional context
  * @param {Object} logger - Logger instance
  * @returns {Promise<{success: boolean, comment?: string, error?: string}>}
  */
-async function generateComment(client, postContent, styleSummary, chatHistory, logger, { allowStories = false } = {}) {
+async function generateComment(client, postContent, chatHistory, logger, { allowStories = false } = {}) {
     let historyContext = '';
     if (chatHistory && chatHistory.length > 0) {
         historyContext = `\n\n**RECENT COMMENTS/MESSAGES BY THIS USER (for additional voice reference):**\n${chatHistory.map((msg, i) => `${i + 1}. ${msg}`).join('\n')}`;
     }
 
-    const prompt = `You are a LinkedIn engagement specialist. Your task is to write a comment on a LinkedIn post that perfectly matches a specific user's writing voice.
-
-**USER'S WRITING STYLE:**
-${styleSummary}
+    const prompt = `You are a LinkedIn engagement specialist. Your task is to write a natural comment on a LinkedIn post.
 ${historyContext}
 
 **LINKEDIN POST TO COMMENT ON:**
@@ -108,52 +105,62 @@ ${postContent}
 ---
 
 Write a natural, engaging comment on the above post that:
-- Matches the user's writing style, tone, and voice exactly as described in the style summary
 - Is relevant and adds value to the conversation
 - Is an appropriate length for a LinkedIn comment (typically 1-4 sentences)
-- Does NOT use hashtags unless the style summary indicates the user commonly uses them in comments
+- Does NOT use hashtags
 - Feels authentic and human, not AI-generated
 - NEVER use dashes or hyphens (-, —, –) to connect thoughts. Use periods or commas instead. Dashes are a major AI tell.
-- Use simple, everyday vocabulary. Write at a 6th-8th grade reading level. Avoid words like "intriguing", "particularly", "leverage", "game-changer", "scalable", "measurable", "trajectory", "nuanced". Write like a normal person talks.
+- Use simple, everyday vocabulary. Write at a 6th-8th grade reading level. Avoid words like "intriguing", "particularly", "leverage", "game-changer", "scalable", "measurable", "trajectory", "nuanced", "fascinating", "seamless", "structural", "frameworks". Write like a normal person talks.
 - Be specific. Reference exact details from the post (names, numbers, frameworks, examples). Never write vague praise like "this is valuable" or "smart approach". Point to the specific thing that caught your attention and say why.
 - NEVER capitalize entire words for emphasis (e.g. "HALF", "SEEN", "THIS"). Write in normal sentence case at all times.
 - Never start a comment with "Quick question:" or any similar lead-in prefix. Just state your thought directly.
 - Do NOT address the post author by name (e.g. "Ben," or "Michal,"). Just start talking about the content.
+- BANNED phrases (never use any of these): "spot on", "hits hard", "fascinating", "what strikes me", "caught my eye", "catches my attention", "the real question is", "the real insight", "I've seen this pattern", "resonate", "from a [X] standpoint", "tells the real story".
+- Do NOT always end with a question. Most comments should just make a point and stop. Only occasionally ask a question, and keep it short and casual. NEVER end with "Have you [seen/noticed/tracked/found]...?" format questions.
+- Vary length randomly. Sometimes write 1 sentence, sometimes 2, sometimes 3. Lean short. Do NOT default to 4-5 sentences every time.
+- No consultant-speak. Avoid "from a [X] perspective", "the pattern here is", "what this really shows". Talk like a normal person, not an analyst.
 ${!allowStories ? '- Do NOT make up personal experiences, stories, or anecdotes. Never fabricate scenarios like "I once had a client who…" or "Last week I…" because these are dishonest.' : ''}
 
 Respond with ONLY the comment text, no explanations or metadata.`;
 
-    try {
-        const msg = await client.messages.create({
-            model: "claude-sonnet-4-20250514",
-            max_tokens: 500,
-            messages: [
-                {
-                    role: "user",
-                    content: prompt
-                }
-            ]
-        });
+    const generateOnce = async () => {
+        try {
+            const msg = await client.messages.create({
+                model: "claude-sonnet-4-20250514",
+                max_tokens: 500,
+                messages: [
+                    {
+                        role: "user",
+                        content: prompt
+                    }
+                ]
+            });
 
-        const comment = msg.content
-            .filter(block => block.type === 'text')
-            .map(block => block.text)
-            .join('\n')
-            .trim();
+            const comment = msg.content
+                .filter(block => block.type === 'text')
+                .map(block => block.text)
+                .join('\n')
+                .trim();
 
-        logger.info('Comment generated successfully', {
-            inputTokens: msg.usage?.input_tokens,
-            outputTokens: msg.usage?.output_tokens
-        });
+            logger.info('Comment generated successfully', {
+                inputTokens: msg.usage?.input_tokens,
+                outputTokens: msg.usage?.output_tokens
+            });
 
-        return { success: true, comment };
-    } catch (error) {
-        logger.error('Failed to generate comment', {
-            error: error.message,
-            status: error.status
-        });
-        return { success: false, error: error.message };
-    }
+            return { success: true, comment };
+        } catch (error) {
+            logger.error('Failed to generate comment', {
+                error: error.message,
+                status: error.status
+            });
+            return { success: false, error: error.message };
+        }
+    };
+
+    return generateWithFilter(generateOnce, logger, {
+        client,
+        postContent,
+    });
 }
 
 module.exports = {

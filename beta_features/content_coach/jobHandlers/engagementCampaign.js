@@ -160,7 +160,6 @@ async function engagementCampaign(data) {
                     this.anthropic,
                     targetPost.text || targetPost.content || '',
                     profile.name || 'Author',
-                    styleSummary,
                     backgroundSummary,
                     campaign.campaignGoal,
                     topTarget.engagement_angle,

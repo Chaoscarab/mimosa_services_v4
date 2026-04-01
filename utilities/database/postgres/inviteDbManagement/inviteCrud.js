@@ -69,20 +69,24 @@ async function checkExistingInvitations(invitedUserIds, mediaAccountId) {
  * @param {string} inviteId - Unipile invite ID
  * @param {string} invitedUserId - LinkedIn user ID being invited
  * @param {string} mediaAccountId - Media account ID
+ * @param {Object} [extras] - Optional extra fields
+ * @param {string} [extras.invitedUserName] - Name of the invited user
+ * @param {string} [extras.connectionMessageId] - Connection message template ID used
  * @returns {Promise<Object>} Created invitation record or existing record if already exists
  */
-async function createInvitation(inviteId, invitedUserId, mediaAccountId) {
+async function createInvitation(inviteId, invitedUserId, mediaAccountId, extras = {}) {
     const id = createId();
+    const { invitedUserName = null, connectionMessageId = null } = extras;
     
     const query = {
         text: `
-            INSERT INTO "Invitation" (id, "inviteId", "invitedUserId", "mediaAccountId", "createdAt", "updatedAt")
-            VALUES ($1, $2, $3, $4, NOW(), NOW())
+            INSERT INTO "Invitation" (id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", "connectionMessageId", "createdAt", "updatedAt")
+            VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
             ON CONFLICT ("invitedUserId", "mediaAccountId") 
             DO UPDATE SET "updatedAt" = NOW()
-            RETURNING id, "inviteId", "invitedUserId", "mediaAccountId", "createdAt", "updatedAt"
+            RETURNING id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", "connectionMessageId", "createdAt", "updatedAt"
         `,
-        values: [id, inviteId, invitedUserId, mediaAccountId]
+        values: [id, inviteId, invitedUserId, mediaAccountId, invitedUserName, connectionMessageId]
     };
 
     try {
@@ -167,20 +171,20 @@ async function batchCreateInvitations(invitations) {
 
         invitations.forEach((invite) => {
             const id = createId();
-            values.push(id, invite.inviteId, invite.invitedUserId, invite.mediaAccountId);
+            values.push(id, invite.inviteId, invite.invitedUserId, invite.mediaAccountId, invite.invitedUserName || null, invite.connectionMessageId || null);
             placeholders.push(
-                `($${paramIndex}, $${paramIndex + 1}, $${paramIndex + 2}, $${paramIndex + 3}, NOW(), NOW())`
+                `($${paramIndex}, $${paramIndex + 1}, $${paramIndex + 2}, $${paramIndex + 3}, $${paramIndex + 4}, $${paramIndex + 5}, NOW(), NOW())`
             );
-            paramIndex += 4;
+            paramIndex += 6;
         });
 
         const query = {
             text: `
-                INSERT INTO "Invitation" (id, "inviteId", "invitedUserId", "mediaAccountId", "createdAt", "updatedAt")
+                INSERT INTO "Invitation" (id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", "connectionMessageId", "createdAt", "updatedAt")
                 VALUES ${placeholders.join(', ')}
                 ON CONFLICT ("invitedUserId", "mediaAccountId") 
                 DO UPDATE SET "updatedAt" = NOW()
-                RETURNING id, "inviteId", "invitedUserId", "mediaAccountId", "createdAt", "updatedAt"
+                RETURNING id, "inviteId", "invitedUserId", "mediaAccountId", "invitedUserName", "connectionMessageId", "createdAt", "updatedAt"
             `,
             values: values
         };

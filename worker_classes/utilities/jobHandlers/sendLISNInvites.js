@@ -489,7 +489,10 @@ async function sendLISNInvites () {
 
                     // Create invitation record in database
                     try {
-                        await createInvitation(inviteResult.response.invitation_id, profile.id, this.mediaAccountId);
+                        await createInvitation(inviteResult.response.invitation_id, profile.id, this.mediaAccountId, {
+                            invitedUserName: profile.name || null,
+                            connectionMessageId: message.id || null
+                        });
                         this.logger.info(`Created invitation record for profile ${profile.id}`, {
                             inviteId: inviteResult.response.invitation_id,
                             invitedUserId: profile.id

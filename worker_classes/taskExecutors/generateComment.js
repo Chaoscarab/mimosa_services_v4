@@ -88,7 +88,6 @@ async function execute(task, processor) {
         const result = await generateComment(
             processor.anthropic,
             postContent,
-            ctx.styleSummary,
             chatHistory,
             processor.logger
         );

@@ -1438,7 +1438,7 @@ function initializeSocketIO(server, customLogger) {
         const postContent = post.text || '';
 
         const result = await generateTestComment(
-          getAnthropicClient(), postContent, postAuthor, styleSummary, backgroundSummary, intent, socketLogger, { allowStories: !!allowStories }
+          getAnthropicClient(), postContent, postAuthor, backgroundSummary, intent, socketLogger, { allowStories: !!allowStories }
         );
 
         if (result.success) {
@@ -1714,7 +1714,6 @@ function initializeSocketIO(server, customLogger) {
             getAnthropicClient(),
             post.text || '',
             post.author || {},
-            styleSummary,
             backgroundSummary,
             intent,
             socketLogger,
