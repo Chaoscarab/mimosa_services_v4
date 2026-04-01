@@ -33,6 +33,10 @@ const BANNED_PHRASES = [
     'i completely agree',
     'tells the real story',
     'hiding in plain sight',
+    'speaks volumes',
+    'drives the point home',
+    'makes total sense',
+    'cracked something',
     // consultant-speak
     'from an operations standpoint',
     'from a .+ standpoint',
@@ -103,6 +107,12 @@ function checkComment(comment, authorName) {
         }
     }
 
+    // Dash gate — catch hyphens/em-dashes/en-dashes used to connect thoughts
+    // Matches: " - ", " — ", " – " (space-dash-space pattern)
+    if (/\s[\-\u2014\u2013]\s/.test(comment)) {
+        violations.push('dash connecting thoughts');
+    }
+
     return { clean: violations.length === 0, violations };
 }
 
@@ -162,15 +172,16 @@ ${postContent}
 ${comment}
 
 ## CHECK FOR THESE PROBLEMS:
-1. Uses banned AI phrases: "spot on", "fascinating", "what strikes me", "caught my eye", "hits hard", "resonate", "the real question is", "I've seen this pattern", "couldn't agree more", "this resonates", "love this take", "tells the real story"
+1. Uses banned AI phrases: "spot on", "fascinating", "what strikes me", "caught my eye", "hits hard", "resonate", "the real question is", "I've seen this pattern", "couldn't agree more", "this resonates", "love this take", "tells the real story", "speaks volumes", "drives the point home", "makes total sense"
 2. Addresses the post author by name (e.g. starts with "Ben," or "Michal,")
 3. Ends with a formulaic question like "Have you seen/noticed/tracked/found...?"
-4. Uses dashes or hyphens to connect thoughts
+4. Uses dashes or hyphens to connect thoughts (space-dash-space pattern)
 5. Uses fancy vocabulary that normal people don't say out loud (e.g. "trajectory", "compelling", "leverage", "seamless", "frameworks")
 6. Sounds like a consultant or analyst presenting findings
 7. Contains fabricated personal anecdotes that sound made up
 8. Uses random ALL CAPS words for emphasis
 9. Is too long (more than 4 sentences)
+10. Opens by parroting or acknowledging the post content (e.g. "That 34% jump...", "The fact that...", "That stat about..."). Real comments jump straight to the commenter's own substantive input without first summarizing or restating what the post said.
 
 ## RESPOND WITH EXACTLY ONE OF:
 PASS

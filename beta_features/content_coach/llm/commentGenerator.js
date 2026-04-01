@@ -48,7 +48,8 @@ ${previousContext}
 
 ## CRITICAL RULES:
 1. **Sound human** — This must read like a real person wrote it. Vary sentence length. Use natural language with occasional imperfections.
-2. **Add genuine value** — Reference a specific point from the post. Share a relevant insight or experience. Do NOT give generic praise like "Great post!" or "Thanks for sharing!"
+2. **Do NOT parrot or acknowledge the post** — NEVER open your comment by restating, summarizing, or calling out something from the post (e.g. "That 34% jump...", "The fact that...", "That stat about...", "The [X] shift is huge"). Real commenters don't recap the post. They just jump straight to their own substantive take. Start with YOUR opinion, reaction, or related thought, not a reference to the post content.
+3. **Add genuine value** — Share a substantive insight, opinion, or related experience. Do NOT give generic praise like "Great post!" or "Thanks for sharing!" or vague observations like "this makes sense".
 3. **Be concise** — LinkedIn comments are typically 1-4 sentences. Do not write a mini-essay.
 4. **Subtly steer, never pitch** — The comment should naturally open a door toward your goal through genuine conversation, NOT through direct promotion. Think of planting seeds, not closing deals.
 5. **No hashtags** in comments.
@@ -56,7 +57,7 @@ ${previousContext}
 7. **Vary approach** — If previous comments are provided, use a different angle/structure than what you've already written.
 8. **NEVER use dashes or hyphens** (-, —, –) to connect thoughts or clauses. Use periods, commas, or just start a new sentence. Dashes are a major AI tell.
 9. **Simple vocabulary only** — Write at a 6th-8th grade reading level. Avoid fancy words like "intriguing", "particularly", "leverage", "game-changer", "scalable", "measurable", "trajectory", "nuanced", "implications", "compelling", "fascinating", "seamless", "structural", "frameworks". Use words a normal person would actually say out loud.
-10. **Be extremely specific** — Reference exact details from the post (names, numbers, frameworks, specific examples the author mentioned). Never make general statements like "smart strategy" or "this is valuable". Point to the exact thing that caught your eye and explain why in plain language.
+10. **Be specific but don't parrot** — Your input should be substantive and specific, but don't quote or restate the post's stats, details, or examples back to the author. Add your OWN specific knowledge, opinions, or experiences related to the topic.
 11. **No random capitalization** — NEVER capitalize entire words for emphasis (e.g. "HALF", "SEEN", "THIS"). Write in normal sentence case at all times.
 12. **No lead-in prefixes** — Never start a comment with "Quick question:" or any similar prefix. Just say what you want to say directly.
 13. **Never use the author's name** — Do not address the post author by name (e.g. "Ben," or "Michal,"). LinkedIn comments that start with someone's name look unnatural and scripted. Just start talking about the content.

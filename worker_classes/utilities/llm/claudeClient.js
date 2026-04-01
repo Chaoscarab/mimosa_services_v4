@@ -105,13 +105,14 @@ ${postContent}
 ---
 
 Write a natural, engaging comment on the above post that:
-- Is relevant and adds value to the conversation
+- Do NOT parrot or acknowledge the post content. NEVER open by restating, summarizing, or calling out something from the post (e.g. "That 34% jump...", "The fact that...", "That stat about..."). Jump straight to your own substantive take.
+- Share a substantive insight, opinion, or related thought. Do NOT give generic praise or vague observations.
 - Is an appropriate length for a LinkedIn comment (typically 1-4 sentences)
 - Does NOT use hashtags
 - Feels authentic and human, not AI-generated
 - NEVER use dashes or hyphens (-, —, –) to connect thoughts. Use periods or commas instead. Dashes are a major AI tell.
 - Use simple, everyday vocabulary. Write at a 6th-8th grade reading level. Avoid words like "intriguing", "particularly", "leverage", "game-changer", "scalable", "measurable", "trajectory", "nuanced", "fascinating", "seamless", "structural", "frameworks". Write like a normal person talks.
-- Be specific. Reference exact details from the post (names, numbers, frameworks, examples). Never write vague praise like "this is valuable" or "smart approach". Point to the specific thing that caught your attention and say why.
+- Be specific but don't parrot. Your input should be substantive, but don't quote or restate the post's stats back to the author. Add your OWN knowledge or opinions related to the topic.
 - NEVER capitalize entire words for emphasis (e.g. "HALF", "SEEN", "THIS"). Write in normal sentence case at all times.
 - Never start a comment with "Quick question:" or any similar lead-in prefix. Just state your thought directly.
 - Do NOT address the post author by name (e.g. "Ben," or "Michal,"). Just start talking about the content.
