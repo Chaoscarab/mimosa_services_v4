@@ -103,8 +103,8 @@ function createWALConnection(dbPath = './database_files/database.db', options = 
                     worker_id TEXT,
                     message TEXT,
                     type TEXT,
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                    created_at DATETIME DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+                    updated_at DATETIME DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
                 );
                 CREATE INDEX IF NOT EXISTS idx_notifications_worker_id ON notifications(worker_id);
                 CREATE INDEX IF NOT EXISTS idx_notifications_updated_at ON notifications(updated_at);
@@ -657,7 +657,7 @@ function createWALConnection(dbPath = './database_files/database.db', options = 
                 `SELECT id FROM notifications WHERE worker_id = ? ORDER BY updated_at ASC LIMIT 1`),
 
             updateNotification: safePrepare('updateNotification',
-                `UPDATE notifications SET worker_id = ?, message = ?, type = ?, updated_at = CURRENT_TIMESTAMP 
+                `UPDATE notifications SET worker_id = ?, message = ?, type = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') 
                 WHERE id = ?`),
 
             deleteNotification: safePrepare('deleteNotification',

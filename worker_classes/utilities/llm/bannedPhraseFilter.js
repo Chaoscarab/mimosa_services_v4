@@ -43,6 +43,13 @@ const BANNED_PHRASES = [
     'from a .+ perspective',
     'the pattern here is',
     'what this really shows',
+    // condescending qualifiers
+    'in theory',
+    'sounds great in theory',
+    'can be deceiving',
+    'the real challenge isn',
+    'the real trick is',
+    'i\'ve actually seen the opposite',
     // lead-in AI fillers
     'quick question:',
 ];
@@ -182,6 +189,7 @@ ${comment}
 8. Uses random ALL CAPS words for emphasis
 9. Is too long (more than 4 sentences)
 10. Opens by parroting or acknowledging the post content (e.g. "That 34% jump...", "The fact that...", "That stat about..."). Real comments jump straight to the commenter's own substantive input without first summarizing or restating what the post said.
+11. Sounds condescending or like a know-it-all correcting the poster. Watch for: dismissive qualifiers ("in theory", "actually", "can be deceiving though"), framing like "the real challenge isn't X, it's Y", or acting like you know their topic better than they do. The comment should feel like a peer conversation, not a correction.
 
 ## RESPOND WITH EXACTLY ONE OF:
 PASS

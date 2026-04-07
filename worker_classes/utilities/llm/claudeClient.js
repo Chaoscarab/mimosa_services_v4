@@ -114,7 +114,8 @@ ${postContent}
 
 Write a natural, engaging comment on the above post that:
 - Do NOT parrot or acknowledge the post content. NEVER open by restating, summarizing, or calling out something from the post. Jump straight to your own take.
-- If research context is provided above, use it to politely disagree with or correct the post on the conflicting point. Present the counter-information as something you personally know, not as something from a study. Do NOT cite any source, paper, or article. If no research context is provided, still add a substantive opinion or insight.
+- If research context is provided above, use it to share a different perspective or interesting wrinkle on the topic. You can agree with parts of the post while adding something the post didn't consider. Present the information as something you personally know, not from a study. Do NOT cite any source. Then end by expressing interest in the poster's opinion on your angle using a STATEMENT, not a question. Example: "I'd be curious to hear your take on that" or "Would love to know how that lines up with what you're seeing." If no research context is provided, still add a substantive opinion or insight.
+- Never sound condescending. Do NOT frame your comment as if the poster is wrong. Never use dismissive qualifiers like "in theory", "can be deceiving though", "actually", "the real challenge isn't X, it's Y." You're a peer having a conversation, not correcting anyone.
 - Is an appropriate length for a LinkedIn comment (typically 1-4 sentences)
 - Does NOT use hashtags
 - Feels authentic and human, not AI-generated

@@ -20,7 +20,8 @@ curl --request POST \
   "items": [
     {
       "type": "PEOPLE",
-      "id": "ACwAAAxXS9wBsV2cDFzA9dR6ZFHQFVi9oUV53Ts",
+      "id": "
+      ",
       "industry": null,
       "name": "Irma Prior",
       "first_name": "Irma",
