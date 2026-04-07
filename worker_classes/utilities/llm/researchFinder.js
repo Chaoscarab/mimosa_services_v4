@@ -32,7 +32,7 @@ ${postContent}
 POST CLAIM: [the specific claim or assumption from the post]
 SUPPORTING RESEARCH: [the study/finding — be specific about who conducted it, what they found, and when if possible]
 WHY IT MATTERS: [1-2 sentences explaining how this research backs up or strengthens the post's claim]
-KEY FACT: [the single most interesting supporting fact a commenter could casually bring up in conversation]
+KEY FACT: [the single most interesting supporting fact a commenter could casually bring up in conversation — do NOT include specific percentages, fractions, or exact numbers. Use vague terms like "most", "a significant number", "quite a few", "the majority", etc.]
 
 If no credible supporting research exists for this post, respond with exactly: NO_CONFLICT
 
