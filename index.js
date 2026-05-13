@@ -162,10 +162,12 @@ const lnpostRouter = require('./routes/lnpost');
 const testRouter = require('./routes/test');
 const globalTestRouter = require('./routes/globalTest');
 const workerNotifyRouter = require('./routes/workerNotify');
+const bizdegloRouter = require('./routes/bizdeglo');
 
 // Apply routes under /api path with authentication
 app.use('/api/lnPost', authenticateFetchRequest, lnpostRouter);
 app.use('/api/worker', authenticateFetchRequest, workerNotifyRouter);
+app.use('/api/bizdeglo', bizdegloRouter);
 app.use('/api/test', testRouter); // Test routes have their own dev-only middleware
 app.use('/api/globalTest', globalTestRouter);
 // Import health check utility

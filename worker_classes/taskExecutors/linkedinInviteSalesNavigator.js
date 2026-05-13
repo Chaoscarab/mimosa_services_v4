@@ -8,14 +8,16 @@ async function execute(task, processor) {
     
     try {
         processor.currentTask = task;
-        const results = await processor.sendLISNInvites();
+        const results = await processor.sendLISNInvitesWithLLM();
         
         if (results.success === true) {
             processor.logger.info('LinkedIn invite sequence completed successfully', { taskId });
             parentPort.postMessage({
                 type: "taskComplete",
                 taskType: task.type,
-                notification: `LinkedIn invite sequence completed successfully`,
+                notification: results.interrupted 
+                    ? `LinkedIn invite sequence interrupted - will resume after pending tasks`
+                    : `LinkedIn invite sequence completed successfully`,
                 taskId: taskId
             });
         } else if (results.success === false && results.errors) {

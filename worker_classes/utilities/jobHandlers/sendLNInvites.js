@@ -113,8 +113,8 @@ async function sendLNInvites () {
 
                 
                 if(timeoutRes === 'interrupted'){
-                    this.logger.warn('LinkedIn search interrupted due to timeout');
-                    return { success: false, message: 'LinkedIn search interrupted due to timeout', errors: ['interrupted'] };
+                    this.logger.info('LinkedIn search interrupted by incoming task');
+                    return { success: true, message: 'LinkedIn search interrupted by incoming task', interrupted: true };
                 }
 
                 if(!cursor && mappedForm.cursor){
@@ -288,8 +288,8 @@ async function sendLNInvites () {
                     let timeoutRes = await inviteTimeoutPromise;
                     
                     if(timeoutRes === 'interrupted'){
-                        this.logger.warn('LinkedIn invite sending interrupted due to timeout');
-                        return { success: false, message: 'LinkedIn invite sending interrupted due to timeout', errors: ['interrupted'] };
+                        this.logger.info('LinkedIn invite sending interrupted by incoming task');
+                        return { success: true, message: 'LinkedIn invite sending interrupted by incoming task', interrupted: true };
                     }
 
                     sendApi = await this.getApiMethod('LINKEDIN_INVITE_CLASSIC');

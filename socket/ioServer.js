@@ -2280,41 +2280,107 @@ function initializeSocketIO(server, customLogger) {
 
         // Fetch active message campaigns (SN)
         const activeCampaignsQuery = {
-          text: `SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted",
-                        sns.name as "searchName", sns."formState",
-                        cm.name as "messageName", cm."wordCount"
-                 FROM "snpeoplesearch_connectionmessage" snr
-                 JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
-                 JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
-                 WHERE snr."mediaAccountId" = $1 AND snr."isActive" = TRUE AND snr."isCompleted" = FALSE
-                 ORDER BY snr."scheduledDate" ASC`,
+           text: `SELECT campaign.id, campaign."scheduledDate", campaign."isActive", campaign."isCompleted",
+               campaign."searchName", campaign."formState", campaign."messageName", campaign."wordCount"
+             FROM (
+               SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted",
+                 sns.name as "searchName", sns."formState",
+                 cm.name as "messageName", cm."wordCount"
+               FROM "snpeoplesearch_connectionmessage" snr
+               JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
+               JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
+               WHERE snr."mediaAccountId" = $1 AND snr."isActive" = TRUE AND snr."isCompleted" = FALSE
+
+               UNION ALL
+
+               SELECT slr.id, slr."scheduledDate", slr."isActive", slr."isCompleted",
+                 sns.name as "searchName", sns."formState",
+                 'LLM Generated' as "messageName", 0 as "wordCount"
+               FROM "snpeoplesearch_llmoutreach" slr
+               JOIN "snpeoplesearch" sns ON sns.id = slr."peopleSearchId"
+               WHERE slr."mediaAccountId" = $1 AND slr."isActive" = TRUE AND slr."isCompleted" = FALSE
+
+               UNION ALL
+
+               SELECT clr.id, clr."scheduledDate", clr."isActive", clr."isCompleted",
+                 cps.name as "searchName", cps."formState",
+                 'LLM Generated' as "messageName", 0 as "wordCount"
+               FROM "cpeoplesearch_llmoutreach" clr
+               JOIN "cpeoplesearch" cps ON cps.id = clr."peopleSearchId"
+               WHERE clr."mediaAccountId" = $1 AND clr."isActive" = TRUE AND clr."isCompleted" = FALSE
+             ) campaign
+             ORDER BY campaign."scheduledDate" ASC`,
           values: [mediaAccountId]
         };
 
         // Fetch completed message campaigns (SN)
         const completedCampaignsQuery = {
-          text: `SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted", snr."updatedAt",
-                        sns.name as "searchName", sns."formState",
-                        cm.name as "messageName", cm."wordCount"
-                 FROM "snpeoplesearch_connectionmessage" snr
-                 JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
-                 JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
-                 WHERE snr."mediaAccountId" = $1 AND snr."isCompleted" = TRUE
-                 ORDER BY snr."updatedAt" DESC
-                 LIMIT 20`,
+           text: `SELECT campaign.id, campaign."scheduledDate", campaign."isActive", campaign."isCompleted", campaign."updatedAt",
+               campaign."searchName", campaign."formState", campaign."messageName", campaign."wordCount"
+             FROM (
+               SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted", snr."updatedAt",
+                 sns.name as "searchName", sns."formState",
+                 cm.name as "messageName", cm."wordCount"
+               FROM "snpeoplesearch_connectionmessage" snr
+               JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
+               JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
+               WHERE snr."mediaAccountId" = $1 AND snr."isCompleted" = TRUE
+
+               UNION ALL
+
+               SELECT slr.id, slr."scheduledDate", slr."isActive", slr."isCompleted", slr."updatedAt",
+                 sns.name as "searchName", sns."formState",
+                 'LLM Generated' as "messageName", 0 as "wordCount"
+               FROM "snpeoplesearch_llmoutreach" slr
+               JOIN "snpeoplesearch" sns ON sns.id = slr."peopleSearchId"
+               WHERE slr."mediaAccountId" = $1 AND slr."isCompleted" = TRUE
+
+               UNION ALL
+
+               SELECT clr.id, clr."scheduledDate", clr."isActive", clr."isCompleted", clr."updatedAt",
+                 cps.name as "searchName", cps."formState",
+                 'LLM Generated' as "messageName", 0 as "wordCount"
+               FROM "cpeoplesearch_llmoutreach" clr
+               JOIN "cpeoplesearch" cps ON cps.id = clr."peopleSearchId"
+               WHERE clr."mediaAccountId" = $1 AND clr."isCompleted" = TRUE
+             ) campaign
+             ORDER BY campaign."updatedAt" DESC
+             LIMIT 20`,
           values: [mediaAccountId]
         };
 
         // Fetch inactive (paused) campaigns — not active and not completed
         const inactiveCampaignsQuery = {
-          text: `SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted",
-                        sns.name as "searchName", sns."formState",
-                        cm.name as "messageName", cm."wordCount"
-                 FROM "snpeoplesearch_connectionmessage" snr
-                 JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
-                 JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
-                 WHERE snr."mediaAccountId" = $1 AND snr."isActive" = FALSE AND snr."isCompleted" = FALSE
-                 ORDER BY snr."scheduledDate" ASC`,
+           text: `SELECT campaign.id, campaign."scheduledDate", campaign."isActive", campaign."isCompleted",
+               campaign."searchName", campaign."formState", campaign."messageName", campaign."wordCount"
+             FROM (
+               SELECT snr.id, snr."scheduledDate", snr."isActive", snr."isCompleted",
+                 sns.name as "searchName", sns."formState",
+                 cm.name as "messageName", cm."wordCount"
+               FROM "snpeoplesearch_connectionmessage" snr
+               JOIN "snpeoplesearch" sns ON sns.id = snr."peopleSearchId"
+               JOIN "connectionmessage" cm ON cm.id = snr."connectionMessageId"
+               WHERE snr."mediaAccountId" = $1 AND snr."isActive" = FALSE AND snr."isCompleted" = FALSE
+
+               UNION ALL
+
+               SELECT slr.id, slr."scheduledDate", slr."isActive", slr."isCompleted",
+                 sns.name as "searchName", sns."formState",
+                 'LLM Generated' as "messageName", 0 as "wordCount"
+               FROM "snpeoplesearch_llmoutreach" slr
+               JOIN "snpeoplesearch" sns ON sns.id = slr."peopleSearchId"
+               WHERE slr."mediaAccountId" = $1 AND slr."isActive" = FALSE AND slr."isCompleted" = FALSE
+
+               UNION ALL
+
+               SELECT clr.id, clr."scheduledDate", clr."isActive", clr."isCompleted",
+                 cps.name as "searchName", cps."formState",
+                 'LLM Generated' as "messageName", 0 as "wordCount"
+               FROM "cpeoplesearch_llmoutreach" clr
+               JOIN "cpeoplesearch" cps ON cps.id = clr."peopleSearchId"
+               WHERE clr."mediaAccountId" = $1 AND clr."isActive" = FALSE AND clr."isCompleted" = FALSE
+             ) campaign
+             ORDER BY campaign."scheduledDate" ASC`,
           values: [mediaAccountId]
         };
 

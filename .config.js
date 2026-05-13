@@ -123,10 +123,16 @@ APIs: [
     {label: "LINKEDIN_SALES_NAVIGATOR_MESSAGE", limit_day: 80, limit_week: 200, premium: true, week_constraints: true, day_constraints: true, delay_min: 180000, delay_max: 300000, special: false },
 
     {label: "LINKEDIN_GET_SENT_INVITES", limit_day: 80, limit_week: 80, premium: false, week_constraints: false, day_constraints: true, delay_min: 10000, delay_max: 20000 },
+    {label: "LINKEDIN_GET_OWN_PROFILE", limit_day: 100, limit_week: 100, premium: false, week_constraints: false, day_constraints: true, delay_min: 10000, delay_max: 20000 },
+    {label: "LINKEDIN_GET_PROFILE_BY_IDENTIFIER", limit_day: 100, limit_week: 100, premium: false, week_constraints: false, day_constraints: true, delay_min: 15000, delay_max: 30000 },
     {label: "INVITE_CLEANUP", limit_day: 75, limit_week: 200, premium: false, week_constraints: true, day_constraints: true, delay_min: 30000, delay_max: 45000 },
     {label: "LINKEDIN_GET_RECEIVED_INVITES", limit_day: 80, limit_week: 80, premium: false, week_constraints: false, day_constraints: true, delay_min: 10000, delay_max: 20000},
 
     {label: "TEST_ACTION", limit_day: 100, limit_week: 100, premium: false, week_constraints: false, day_constraints: false, delay_min: 10000, delay_max: 20000, },
+
+    {label: "CONTENT_COACH_POST_SEARCH", limit_day: 10, limit_week: 100, premium: false, week_constraints: false, day_constraints: true, delay_min: 60000, delay_max: 120000, special: true },
+    {label: "CONTENT_COACH_COMMENT", limit_day: 20, limit_week: 100, premium: false, week_constraints: true, day_constraints: true, delay_min: 180000, delay_max: 300000, special: false },
+    {label: "LINKEDIN_INVITE_SALES_NAVIGATOR", limit_day: 80, limit_week: 200, premium: true, week_constraints: true, day_constraints: true, delay_min: 180000, delay_max: 300000, special: false },
 
     ]
 

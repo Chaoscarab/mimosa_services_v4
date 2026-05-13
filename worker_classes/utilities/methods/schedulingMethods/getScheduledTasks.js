@@ -114,6 +114,80 @@ async function getScheduledTasksBeta() {
             this.logger.warn('Active SN invite forms exist but account lacks Sales Navigator subscription');
         }
 
+        // 3a2. Sales Navigator LLM invite forms
+        const activeSNLLMInviteQuery = {
+            text: `SELECT slr.id, slr."peopleSearchId" as "snPeopleSearchId", sns."formState"
+                   FROM "snpeoplesearch_llmoutreach" slr
+                   JOIN "snpeoplesearch" sns ON sns.id = slr."peopleSearchId"
+                   WHERE slr."mediaAccountId" = $1
+                   AND slr."isActive" = TRUE
+                   AND slr."isCompleted" = FALSE
+                   AND (sns."formState" IS NULL OR sns."formState" != 'exhausted')
+                   AND (slr."scheduledDate" IS NULL OR DATE(slr."scheduledDate") <= CURRENT_DATE)`,
+            values: [this.mediaAccountId]
+        };
+        const activeSNLLMInviteForms = await rawQuery(activeSNLLMInviteQuery, this.logger);
+        this.logger.info(`Found ${activeSNLLMInviteForms.rowCount} active Sales Navigator LLM invite forms`);
+
+        if (activeSNLLMInviteForms.rowCount > 0 && hasSalesNavigator) {
+            const api = apis.find(a => a.api_label === 'LINKEDIN_SALES_NAVIGATOR_MESSAGE');
+            if (api) {
+                const apiCheck = remainingCheck(api);
+                if (apiCheck.canCall) {
+                    const apiCfg = config.APIs?.find(a => a.label === 'LINKEDIN_SALES_NAVIGATOR_MESSAGE');
+                    taskInputs.push({
+                        apiLabel: 'LINKEDIN_SALES_NAVIGATOR_MESSAGE',
+                        taskType: 'LINKEDIN_SALES_NAVIGATOR_MESSAGE_LLM',
+                        delayMin: api.delay_min,
+                        delayMax: api.delay_max,
+                        limitDay: apiCfg?.limit_day ?? api.limit_day,
+                        limitWeek: apiCfg?.limit_week ?? api.limit_week,
+                        callsMadeDay: api.calls_made_day,
+                        callsMadeWeek: api.calls_made_week,
+                        weekConstrained: true,
+                    });
+                }
+            }
+        } else if (activeSNLLMInviteForms.rowCount > 0 && !hasSalesNavigator) {
+            this.logger.warn('Active SN LLM invite forms exist but account lacks Sales Navigator subscription');
+        }
+
+        // 3a3. Classic LLM invite forms
+        const activeClassicLLMInviteQuery = {
+            text: `SELECT clr.id, clr."peopleSearchId" as "peopleSearchId", cps."formState"
+                   FROM "cpeoplesearch_llmoutreach" clr
+                   JOIN "cpeoplesearch" cps ON cps.id = clr."peopleSearchId"
+                   WHERE clr."mediaAccountId" = $1
+                   AND clr."isActive" = TRUE
+                   AND clr."isCompleted" = FALSE
+                   AND (cps."formState" IS NULL OR cps."formState" != 'exhausted')
+                   AND (clr."scheduledDate" IS NULL OR DATE(clr."scheduledDate") <= CURRENT_DATE)`,
+            values: [this.mediaAccountId]
+        };
+        const activeClassicLLMInviteForms = await rawQuery(activeClassicLLMInviteQuery, this.logger);
+        this.logger.info(`Found ${activeClassicLLMInviteForms.rowCount} active classic LLM invite forms`);
+
+        if (activeClassicLLMInviteForms.rowCount > 0) {
+            const api = apis.find(a => a.api_label === 'LINKEDIN_INVITE_CLASSIC');
+            if (api) {
+                const apiCheck = remainingCheck(api);
+                if (apiCheck.canCall) {
+                    const apiCfg = config.APIs?.find(a => a.label === 'LINKEDIN_INVITE_CLASSIC');
+                    taskInputs.push({
+                        apiLabel: 'LINKEDIN_INVITE_CLASSIC',
+                        taskType: 'LINKEDIN_INVITE_CLASSIC_LLM',
+                        delayMin: api.delay_min,
+                        delayMax: api.delay_max,
+                        limitDay: apiCfg?.limit_day ?? api.limit_day,
+                        limitWeek: apiCfg?.limit_week ?? api.limit_week,
+                        callsMadeDay: api.calls_made_day,
+                        callsMadeWeek: api.calls_made_week,
+                        weekConstrained: true,
+                    });
+                }
+            }
+        }
+
         // 3b. Read media account (needed for invite cleanup check)
         const mediaAccount = await readRecord('MediaAccount', { id: this.mediaAccountId }, this.logger);
         let accountData = mediaAccount.data;

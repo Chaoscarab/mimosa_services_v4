@@ -8,6 +8,36 @@ const config = require('@config');
 const logger = new AppLogger({ ...config.winston, logDir: `${config.winston.logDir}/workerNotify` });
 
 /**
+ * POST /api/worker/log-request
+ * Headers: token | x-api-key | authorization: Bearer <token>
+ */
+router.post('/log-request', (req, res) => {
+  const headerToken = req.headers.token ||
+    req.headers['x-api-key'] ||
+    req.headers.authorization?.replace('Bearer ', '');
+
+  if (!headerToken) {
+    return res.status(400).json({ success: false, error: 'Token is required in request headers' });
+  }
+
+  // Explicit console logging as requested.
+  console.log('[worker/log-request] Incoming request', {
+    method: req.method,
+    path: req.originalUrl,
+    ip: req.ip,
+    token: headerToken,
+    body: req.body,
+    query: req.query,
+    timestamp: new Date().toISOString(),
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Request logged successfully',
+  });
+});
+
+/**
  * POST /api/worker/notify
  * Body: { mediaAccountId, action, form, formId }
  *   action: 'create' | 'update' | 'delete' | 'activate' | 'deactivate'
@@ -34,20 +64,55 @@ router.post('/notify', async (req, res) => {
       return res.status(503).json({ success: false, error: 'Worker manager not available' });
     }
 
-    // For campaign activate/deactivate, update the DB first
-    if (form === 'campaign' && (action === 'activate' || action === 'deactivate')) {
+    // For campaign actions, update the DB first across supported campaign tables
+    if (form === 'campaign' && (action === 'activate' || action === 'deactivate' || action === 'update' || action === 'delete')) {
       if (!formId) {
-        return res.status(400).json({ success: false, error: 'formId is required for campaign activate/deactivate' });
+        return res.status(400).json({ success: false, error: 'formId is required for campaign actions' });
       }
-      const isActive = action === 'activate';
-      const updateResult = await rawQuery({
-        text: `UPDATE "snpeoplesearch_connectionmessage" SET "isActive" = $1, "updatedAt" = NOW() WHERE id = $2`,
-        values: [isActive, formId],
-      }, logger);
 
-      if (!updateResult || updateResult.error) {
-        logger.error('Failed to update campaign status', { formId, action, error: updateResult?.error });
-        return res.status(500).json({ success: false, error: 'Failed to update campaign status' });
+      const campaignTables = [
+        'snpeoplesearch_connectionmessage',
+        'cpeoplesearch_connectionmessage',
+        'snpeoplesearch_llmoutreach',
+        'cpeoplesearch_llmoutreach'
+      ];
+
+      let updated = false;
+
+      for (const tableName of campaignTables) {
+        let query = null;
+
+        if (action === 'activate' || action === 'deactivate') {
+          const isActive = action === 'activate';
+          query = {
+            text: `UPDATE "${tableName}" SET "isActive" = $1, "updatedAt" = NOW() WHERE id = $2`,
+            values: [isActive, formId],
+          };
+        } else if (action === 'update') {
+          const { scheduledDate } = req.body;
+          query = {
+            text: `UPDATE "${tableName}" SET "scheduledDate" = $1, "updatedAt" = NOW() WHERE id = $2`,
+            values: [scheduledDate || null, formId],
+          };
+        } else if (action === 'delete') {
+          query = {
+            text: `DELETE FROM "${tableName}" WHERE id = $1`,
+            values: [formId],
+          };
+        }
+
+        if (!query) continue;
+
+        const result = await rawQuery(query, logger);
+        if (result?.rowCount > 0) {
+          updated = true;
+          break;
+        }
+      }
+
+      if (!updated) {
+        logger.error('Failed to update campaign status in any campaign table', { formId, action });
+        return res.status(404).json({ success: false, error: 'Campaign not found' });
       }
 
       logger.info(`Campaign ${formId} ${action}d`, { workspaceId, mediaAccountId });

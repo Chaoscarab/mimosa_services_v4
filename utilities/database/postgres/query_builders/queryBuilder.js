@@ -38,6 +38,22 @@ const getActiveSNInviteSequence = (id) => {
     return query;
 }
 
+const getActiveSNLLMInviteSequence = (id) => {
+    const query = {
+                    text: `SELECT id, "peopleSearchId" FROM "snpeoplesearch_llmoutreach" WHERE "mediaAccountId" = $1 AND ("scheduledDate" IS NULL OR DATE("scheduledDate") <= CURRENT_DATE) AND "isActive" = TRUE AND "isCompleted" = FALSE;`,
+                    values: [id]
+                };
+    return query;
+}
+
+const getActiveClassicLLMInviteSequence = (id) => {
+    const query = {
+                    text: `SELECT id, "peopleSearchId" FROM "cpeoplesearch_llmoutreach" WHERE "mediaAccountId" = $1 AND ("scheduledDate" IS NULL OR DATE("scheduledDate") <= CURRENT_DATE) AND "isActive" = TRUE AND "isCompleted" = FALSE;`,
+                    values: [id]
+                };
+    return query;
+}
+
 const weekStartAPiReset = (mediaAccountId) => {
     const query = {
         text: `UPDATE "ApiLimitsAndUsage" SET "calls_made_week" = 0, "updatedAt" = CURRENT_TIMESTAMP WHERE "mediaAccountId" = $1;`,
@@ -100,6 +116,8 @@ module.exports = {
     getPostsForScheduling,
     getActiveInviteSequence, 
     getActiveSNInviteSequence, 
+    getActiveSNLLMInviteSequence,
+    getActiveClassicLLMInviteSequence,
     weekStartAPiReset, 
     dayStartApiReset, 
     monthStartApiReset,

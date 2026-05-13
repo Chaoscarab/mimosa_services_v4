@@ -15,7 +15,9 @@ async function execute(task, processor) {
             parentPort.postMessage({
                 type: "taskComplete",
                 taskType: task.type,
-                notification: `LinkedIn invite sequence completed successfully`,
+                notification: results.interrupted 
+                    ? `LinkedIn invite sequence interrupted - will resume after pending tasks`
+                    : `LinkedIn invite sequence completed successfully`,
                 taskId: taskId
             });
         } else if (results.success === false && results.errors) {

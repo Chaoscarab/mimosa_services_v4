@@ -133,8 +133,8 @@ async function cleanOldInvites() {
                 let timeoutRes = await timeoutPromise;
 
                 if (timeoutRes === 'interrupted') {
-                    this.logger.warn('Invite cleanup interrupted during timeout');
-                    return { success: false, message: 'Interrupted', errors: ['interrupted'] };
+                    this.logger.info('Invite cleanup interrupted by incoming task');
+                    return { success: true, message: 'Invite cleanup interrupted by incoming task', interrupted: true };
                 }
 
                 this.sendNotification(`Canceling old invite to ${invite.invited_user || 'unknown'}`);

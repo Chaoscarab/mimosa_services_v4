@@ -9,6 +9,7 @@ const inviteTest = require('./inviteTest');
 const connectionRequest = require('./connectionRequest');
 const linkedinCreatePost = require('./linkedinCreatePost');
 const linkedinInviteClassic = require('./linkedinInviteClassic');
+const linkedinInviteClassicLLM = require('./linkedinInviteClassicLLM');
 const linkedinInviteSalesNavigator = require('./linkedinInviteSalesNavigator');
 const startWeekCleanup = require('./startWeekCleanup');
 const wakeUp = require('./wakeUp');
@@ -35,8 +36,10 @@ const taskExecutors = {
     'connection_request': connectionRequest,
     'LINKEDIN_CREATE_POST': linkedinCreatePost,
     'LINKEDIN_INVITE_CLASSIC': linkedinInviteClassic,
+    'LINKEDIN_INVITE_CLASSIC_LLM': linkedinInviteClassicLLM,
     'LINKEDIN_INVITE_SALES_NAVIGATOR': linkedinInviteSalesNavigator,
     'LINKEDIN_SALES_NAVIGATOR_MESSAGE': linkedinInviteSalesNavigator, // Same executor, different API label
+    'LINKEDIN_SALES_NAVIGATOR_MESSAGE_LLM': linkedinInviteSalesNavigator,
     'start_week_cleanup': startWeekCleanup,
     'test_run_done': testRunDone,
     'wake_up': wakeUp,
