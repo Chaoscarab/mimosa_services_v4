@@ -44,6 +44,7 @@ class ClientWorker extends EventEmitter {
         // Test-related properties
         this.testId = null;
         this.inviteTest = null;
+        this.previewConnectionRequestWithLLM = null;
         this.date = null;
         this.OriginalDate = Date;
         

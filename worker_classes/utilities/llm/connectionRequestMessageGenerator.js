@@ -82,4 +82,4 @@ async function generateConnectionRequestMessage(client, ownProfile, targetProfil
     }
 }
 
-module.exports = { generateConnectionRequestMessage };
+module.exports = { compactProfile, generateConnectionRequestMessage };

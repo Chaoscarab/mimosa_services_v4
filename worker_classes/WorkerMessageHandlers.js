@@ -61,6 +61,9 @@ async function handleGetTask(message, processor) {
             case 'connection_request':
                 await queueConnectionRequestTask(task, processor);
                 break;
+            case 'preview_connection_request':
+                await queuePreviewConnectionRequestTask(task, processor);
+                break;
             case 'c_post_search':
                 await queueCPostSearchTask(task, processor);
                 break;
@@ -287,6 +290,57 @@ async function queueInviteTestTask(task, processor, impromptuType = 'invite_test
 async function queueConnectionRequestTask(task, processor) {
     processor.logger.info('Received connection request task - adding to queue', { taskId: task.id });
     await queueInviteTestTask(task, processor, 'connection_request');
+}
+
+async function queuePreviewConnectionRequestTask(task, processor) {
+    processor.logger.info('Received preview connection request task - adding to queue', {
+        taskId: task.id,
+        searchType: task.input?.searchType,
+        peopleSearchId: task.input?.peopleSearchId
+    });
+
+    const searchType = task.input?.searchType;
+    const searchApiLabel = searchType === 'sn'
+        ? 'LINKEDIN_SALES_NAVIGATOR_SEARCH'
+        : 'LINKEDIN_CLASSIC_PEOPLE_SEARCH';
+
+    const searchApi = await processor.getApiMethod(searchApiLabel);
+    const profileApi = await processor.getApiMethod('LINKEDIN_GET_PROFILE_BY_IDENTIFIER');
+    const ownProfileApi = await processor.getApiMethod('LINKEDIN_GET_OWN_PROFILE');
+
+    if (!searchApi || !profileApi || !ownProfileApi) {
+        throw new Error(`Missing API limits for preview connection request: ${searchApiLabel}, LINKEDIN_GET_PROFILE_BY_IDENTIFIER, LINKEDIN_GET_OWN_PROFILE`);
+    }
+
+    const dailyExceeded = [searchApi, profileApi, ownProfileApi].some((api) => api.calls_made_day >= api.limit_day);
+    if (dailyExceeded) {
+        parentPort.postMessage({
+            type: 'taskRejected',
+            taskId: task.id,
+            reason: 'Daily API limit reached'
+        });
+        return;
+    }
+
+    const weeklyExceeded = [searchApi, profileApi, ownProfileApi].some((api) => api.calls_made_week >= api.limit_week);
+    if (weeklyExceeded) {
+        parentPort.postMessage({
+            type: 'taskRejected',
+            taskId: task.id,
+            reason: 'Weekly API limit reached'
+        });
+        return;
+    }
+
+    const impromptuTask = {
+        type: 'preview_connection_request',
+        id: task.id,
+        input: task.input
+    };
+
+    processor.impromptuTasks.push(impromptuTask);
+    interruptCurrentTask(processor);
+    processor.triggerTaskProcessing();
 }
 
 /**

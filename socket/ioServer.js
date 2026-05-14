@@ -939,6 +939,64 @@ function initializeSocketIO(server, customLogger) {
       }
     };
 
+    const handlePreviewConnectionRequest = async (input = {}) => {
+      try {
+        const normalized = normalizeWorkerEnvelope(input, 'preview_connection_request');
+        const payload = {
+          ...input,
+          ...normalized.data,
+          mediaAccountId: normalized.mediaAccountId || input.mediaAccountId || input.mediaAccount || input.id
+        };
+
+        const { uuid, workspaceId, userId, mediaAccountId, searchType, peopleSearchId } = payload;
+
+        if (!uuid || !workspaceId || !userId || !mediaAccountId || !searchType || !peopleSearchId) {
+          emitWorkerEvent('preview_connection_request_response', mediaAccountId || socket.userId, {
+            uuid: uuid || 'unknown',
+            status: 'error',
+            message: 'Missing required fields (uuid, workspaceId, userId, mediaAccountId, searchType, peopleSearchId)'
+          });
+          return;
+        }
+
+        if (!socket.workspaceIds.includes(workspaceId)) {
+          emitWorkerEvent('preview_connection_request_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: 'Access denied to workspace'
+          });
+          return;
+        }
+
+        emitWorkerEvent('preview_connection_request_response', mediaAccountId, {
+          uuid,
+          status: 'processing'
+        });
+
+        const result = await manager.addTask(uuid, 'preview_connection_request', workspaceId, {
+          userId,
+          mediaAccountId,
+          searchType,
+          peopleSearchId
+        });
+
+        if (!result.success) {
+          emitWorkerEvent('preview_connection_request_response', mediaAccountId, {
+            uuid,
+            status: 'error',
+            message: result.error || 'Failed to post task to worker'
+          });
+        }
+      } catch (error) {
+        socketLogger.error('Error handling preview connection request:', error);
+        emitWorkerEvent('preview_connection_request_response', input?.mediaAccountId || input?.mediaAccount || socket.userId, {
+          uuid: input.uuid || 'unknown',
+          status: 'error',
+          message: 'Internal server error'
+        });
+      }
+    };
+
     // ── Voice Summary Generation Handler ────────────────────────────────────
     // Runs directly in the socket process (no worker queue) since it only
     // calls the Anthropic LLM and doesn't touch Unipile / LinkedIn APIs.
@@ -1784,6 +1842,9 @@ function initializeSocketIO(server, customLogger) {
           break;
         case 'connection_request':
           await handleConnectionRequest(actionPayload);
+          break;
+        case 'preview_connection_request':
+          await handlePreviewConnectionRequest(actionPayload);
           break;
         case 'generate_voice_summary':
           await handleGenerateVoiceSummary(actionPayload);

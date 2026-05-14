@@ -393,6 +393,19 @@ class WorkerManager {
                                         }
                                     );
                                 break;
+                                case "preview_connection_request":
+                                    this.emitWorkerEventToUser(
+                                        task.user,
+                                        workerProcess.workspaceId,
+                                        workerProcess.mediaAccountID,
+                                        'preview_connection_request_response',
+                                        {
+                                            uuid: task.uuid,
+                                            status: 'results',
+                                            data: message.data
+                                        }
+                                    );
+                                break;
                                 default: {
                                     this.logger.warn(`No emit handler for task type: ${task.task}`);
                                 }
@@ -505,6 +518,20 @@ class WorkerManager {
                                     );
                                     break;
                                 }
+                                case 'preview_connection_request': {
+                                    this.emitWorkerEventToUser(
+                                        task.user,
+                                        workerProcess.workspaceId,
+                                        workerProcess.mediaAccountID,
+                                        'preview_connection_request_response',
+                                        {
+                                            uuid: task.uuid,
+                                            status: 'error',
+                                            message: message.error || 'Task execution failed'
+                                        }
+                                    );
+                                    break;
+                                }
                                 default: {
                                     this.logger.warn(`No error emit handler for task type: ${task.task}`);
                                 }
@@ -522,10 +549,32 @@ class WorkerManager {
                         task = this.tasks.get(rejectedTaskId);
                         if (task) {
                             task.assigned = false;
+
+                            const rejectionMessage = message.reason || 'Task rejected';
+                            switch (task.task) {
+                                case 'preview_connection_request': {
+                                    this.emitWorkerEventToUser(
+                                        task.user,
+                                        workerProcess.workspaceId,
+                                        workerProcess.mediaAccountID,
+                                        'preview_connection_request_response',
+                                        {
+                                            uuid: task.uuid,
+                                            status: 'error',
+                                            message: rejectionMessage
+                                        }
+                                    );
+                                    break;
+                                }
+                                default:
+                                    break;
+                            }
+
+                            this.tasks.delete(rejectedTaskId);
                         }
                         workerProcess.worker.postMessage({
                             type: 'taskRejected',
-                            taskId: task.id
+                            taskId: rejectedTaskId
                         })
                     break;
                 }
@@ -1171,6 +1220,18 @@ async addTask(uuid, taskType, workspaceId, data) {
             task.input = {
                 mediaAccountId: data.mediaAccountId,
                 userId: data.userId
+            };
+            break;
+        case "preview_connection_request":
+            if (!data.mediaAccountId || !data.userId || !data.searchType || !data.peopleSearchId) {
+                this.logger.error('Invalid input for preview_connection_request task');
+                return { result: null, error: 'Invalid input: mediaAccountId, userId, searchType, and peopleSearchId are required', success: false };
+            }
+            task.input = {
+                mediaAccountId: data.mediaAccountId,
+                userId: data.userId,
+                searchType: data.searchType,
+                peopleSearchId: data.peopleSearchId
             };
             break;
         case "c_post_search":

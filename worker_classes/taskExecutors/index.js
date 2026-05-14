@@ -7,6 +7,7 @@ const linkedinSearchId = require('./linkedinSearchId');
 const snPeopleSearch = require('./snPeopleSearch');
 const inviteTest = require('./inviteTest');
 const connectionRequest = require('./connectionRequest');
+const previewConnectionRequest = require('./previewConnectionRequest');
 const linkedinCreatePost = require('./linkedinCreatePost');
 const linkedinInviteClassic = require('./linkedinInviteClassic');
 const linkedinInviteClassicLLM = require('./linkedinInviteClassicLLM');
@@ -34,6 +35,7 @@ const taskExecutors = {
     'sn_people_search': snPeopleSearch,
     'invite_test': inviteTest,
     'connection_request': connectionRequest,
+    'preview_connection_request': previewConnectionRequest,
     'LINKEDIN_CREATE_POST': linkedinCreatePost,
     'LINKEDIN_INVITE_CLASSIC': linkedinInviteClassic,
     'LINKEDIN_INVITE_CLASSIC_LLM': linkedinInviteClassicLLM,

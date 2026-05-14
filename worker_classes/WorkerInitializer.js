@@ -25,6 +25,7 @@ const { startWeekCleanup } = require('./utilities/jobHandlers/startWeekCleanup')
 const { startDayCleanup } = require('./utilities/jobHandlers/startDayCleanup');
 //const { recentInviteSync } = require('./utilities/jobHandlers/recentInviteSync');
 const { inviteTest } = require('./utilities/jobHandlers/inviteTest');
+const { previewConnectionRequestWithLLM } = require('./utilities/jobHandlers/previewConnectionRequestWithLLM');
 const { 
     createIncident, 
     getIncidents, 
@@ -51,6 +52,7 @@ function bindJobHandlers(worker) {
     worker.sendLISNInvitesWithLLM = require('./utilities/jobHandlers/sendLISNInvitesWithLLM').sendLISNInvitesWithLLM.bind(worker);
     worker.cleanOldInvites = require('./utilities/jobHandlers/cleanOldInvites').cleanOldInvites.bind(worker);
     worker.inviteTest = inviteTest.bind(worker);
+    worker.previewConnectionRequestWithLLM = previewConnectionRequestWithLLM.bind(worker);
     worker.sleep = sleep.bind(worker);
     worker.wakeup = wakeup.bind(worker);
     worker.startWeekCleanup = startWeekCleanup.bind(worker);
@@ -126,6 +128,7 @@ function initializeWorkerMethods(worker) {
             'sendLNInvitesWithLLM',
             'sendLISNInvites',
             'sendLISNInvitesWithLLM',
+            'previewConnectionRequestWithLLM',
             'cleanOldInvites',
             'inviteTest',
             'sleep',
