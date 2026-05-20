@@ -53,6 +53,20 @@ function profileEligibleForInvite(item) {
     return true;
 }
 
+function isMissingEmailInviteError(inviteError) {
+    if (!inviteError) return false;
+
+    if (inviteError === 'emailMissing') {
+        return true;
+    }
+
+    if (typeof inviteError === 'object') {
+        return inviteError.type === 'errors/missing_parameters' || inviteError.type === 'emailMissing';
+    }
+
+    return false;
+}
+
 async function sendLNInvitesWithLLM() {
     let searchApi = null;
     let profileApi = null;
@@ -227,6 +241,15 @@ async function sendLNInvitesWithLLM() {
                     message: llmMessageResult.message,
                     logger: this.logger
                 });
+
+                if (isMissingEmailInviteError(inviteResult.error)) {
+                    this.logger.warn('Skipping profile due to missing email requirement', {
+                        profileId: profile.id,
+                        profileName: profile.name,
+                        error: inviteResult.error
+                    });
+                    continue;
+                }
 
                 if (inviteResult.error) {
                     this.logger.error('Error sending LLM-generated invite', {
