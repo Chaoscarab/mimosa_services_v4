@@ -129,7 +129,13 @@ async function getScheduledTasksBeta() {
         const activeSNLLMInviteForms = await rawQuery(activeSNLLMInviteQuery, this.logger);
         this.logger.info(`Found ${activeSNLLMInviteForms.rowCount} active Sales Navigator LLM invite forms`);
 
-        if (activeSNLLMInviteForms.rowCount > 0 && hasSalesNavigator) {
+        if (activeSNLLMInviteForms.rowCount > 0) {
+            if (!hasSalesNavigator) {
+                this.logger.warn('SN LLM invite forms found while Sales Navigator subscription check is false; scheduling anyway', {
+                    accountId: this.id,
+                    formsFound: activeSNLLMInviteForms.rowCount
+                });
+            }
             const api = apis.find(a => a.api_label === 'LINKEDIN_SALES_NAVIGATOR_MESSAGE');
             if (api) {
                 const apiCheck = remainingCheck(api);
@@ -148,8 +154,6 @@ async function getScheduledTasksBeta() {
                     });
                 }
             }
-        } else if (activeSNLLMInviteForms.rowCount > 0 && !hasSalesNavigator) {
-            this.logger.warn('Active SN LLM invite forms exist but account lacks Sales Navigator subscription');
         }
 
         // 3a3. Classic LLM invite forms
