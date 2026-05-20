@@ -52,7 +52,6 @@ function profileEligibleForInvite(item) {
     if (item.pending_invitation === true) return false;
     if (item.network_distance === 'OUT_OF_NETWORK') return false;
     if (item.network_distance === 'DISTANCE_1') return false;
-    if (item.network_distance === 'DISTANCE_3' && item.open_profile !== true) return false;
     return true;
 }
 
@@ -75,6 +74,7 @@ async function sendLISNInvitesWithLLM() {
     let profileApi = null;
     let ownProfileApi = null;
     let sendApi = null;
+    let stopForDayDueToEmailRequirement = false;
 
     try {
         sendApi = await this.getApiMethod('LINKEDIN_SALES_NAVIGATOR_MESSAGE');
@@ -137,6 +137,8 @@ async function sendLISNInvitesWithLLM() {
         let running = true;
         let consecutiveEmptySearches = 0;
         const maxConsecutiveEmptySearches = 3;
+        let consecutiveEmailMissingSkips = 0;
+        const maxConsecutiveEmailMissingSkips = 3;
 
         while (running) {
             if ((this.currentTask?.calls || 0) <= 0) {
@@ -175,6 +177,7 @@ async function sendLISNInvitesWithLLM() {
 
                 const alreadyInvited = await invitationExists(profile.id, this.mediaAccountId);
                 if (alreadyInvited) {
+                    consecutiveEmailMissingSkips = 0;
                     continue;
                 }
 
@@ -192,6 +195,7 @@ async function sendLISNInvitesWithLLM() {
 
                 const profileResult = await getProfileByIdentifier(this.id, profile.id, this.logger);
                 if (profileResult.error || !profileResult.response) {
+                    consecutiveEmailMissingSkips = 0;
                     this.logger.warn('Skipping profile due to retrieval error', {
                         profileId: profile.id,
                         error: profileResult.error
@@ -209,6 +213,7 @@ async function sendLISNInvitesWithLLM() {
                 );
 
                 if (!llmMessageResult.success || !llmMessageResult.message) {
+                    consecutiveEmailMissingSkips = 0;
                     this.logger.warn('Skipping profile due to LLM message generation failure', {
                         profileId: profile.id,
                         error: llmMessageResult.error
@@ -237,11 +242,26 @@ async function sendLISNInvitesWithLLM() {
                 });
 
                 if (isMissingEmailInviteError(inviteResult.error)) {
+                    consecutiveEmailMissingSkips += 1;
                     this.logger.warn('Skipping profile due to missing email requirement', {
                         profileId: profile.id,
                         profileName: profile.name,
-                        error: inviteResult.error
+                        error: inviteResult.error,
+                        consecutiveEmailMissingSkips,
+                        maxConsecutiveEmailMissingSkips
                     });
+
+                    if (consecutiveEmailMissingSkips >= maxConsecutiveEmailMissingSkips) {
+                        this.logger.info('Stopping Sales Navigator LLM invite run for today due to consecutive email-required profiles', {
+                            mediaAccountId: this.mediaAccountId,
+                            consecutiveEmailMissingSkips,
+                            maxConsecutiveEmailMissingSkips
+                        });
+                        stopForDayDueToEmailRequirement = true;
+                        running = false;
+                        break;
+                    }
+
                     continue;
                 }
 
@@ -261,8 +281,13 @@ async function sendLISNInvitesWithLLM() {
                     campaignId: activeInviteSequence.id || null
                 });
 
+                consecutiveEmailMissingSkips = 0;
                 await updateApiUsage(this, sendApi);
                 this.currentTask.calls -= 1;
+            }
+
+            if (stopForDayDueToEmailRequirement) {
+                break;
             }
 
             if (!cursor) {
@@ -273,7 +298,13 @@ async function sendLISNInvitesWithLLM() {
             }
         }
 
-        return { success: true, message: 'LinkedIn invitations sent successfully with LLM messages', errors: null };
+        return {
+            success: true,
+            message: stopForDayDueToEmailRequirement
+                ? 'Stopped for day after consecutive email-required profiles'
+                : 'LinkedIn invitations sent successfully with LLM messages',
+            errors: null
+        };
     } catch (error) {
         this.logger.error('LinkedIn LLM invitation sending error:', {
             message: error.message,
