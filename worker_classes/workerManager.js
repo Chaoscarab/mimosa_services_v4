@@ -1275,6 +1275,18 @@ async addTask(uuid, taskType, workspaceId, data) {
                 userId: data.userId
             };
             break;
+        case "LIST_CAMPAIGN_COMMENT":
+            if (!data.listCampaignId) {
+                this.logger.error('Invalid input for LIST_CAMPAIGN_COMMENT task - listCampaignId required');
+                return { result: null, error: 'Invalid input: listCampaignId is required', success: false };
+            }
+            task.input = {
+                listCampaignId: data.listCampaignId,
+                callNumber: Number(data.callNumber || data.calls || 1),
+                mediaAccountId: data.mediaAccountId,
+                userId: data.userId
+            };
+            break;
         default:
             this.logger.error(`Unknown task type: ${taskType}`);
             return { result: null, error: "Unknown task type", success: false };

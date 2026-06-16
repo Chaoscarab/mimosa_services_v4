@@ -638,6 +638,8 @@ async function handleFormUpdate(message, processor) {
             'LINKEDIN_INVITE_CLASSIC',
             'LINKEDIN_INVITE_SALES_NAVIGATOR',
             'LINKEDIN_SALES_NAVIGATOR_MESSAGE',
+            'LIST_CAMPAIGN',
+            'LIST_CAMPAIGN_COMMENT',
         ];
         if (processor.currentTask && campaignTaskTypes.includes(processor.currentTask.type)) {
             processor.logger.info(`Interrupting current campaign task after ${action}`, {

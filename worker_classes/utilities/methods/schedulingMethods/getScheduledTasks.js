@@ -20,6 +20,57 @@ const { remainingCheck } = require('../../jobHandlers/jobUtilities/remainingChec
 const { getUnipileAccount } = require('../../fetch_requests/getUnipileAccount');
 const config = require('@config');
 
+function expandListCampaignSchedule(taskSchedule, campaignQueue) {
+    if (!Array.isArray(taskSchedule) || campaignQueue.length === 0) {
+        return taskSchedule;
+    }
+
+    const queue = campaignQueue
+        .map((campaign) => ({ ...campaign }))
+        .filter((campaign) => campaign.remainingCalls > 0);
+
+    return taskSchedule.map((batch) => {
+        if (!Array.isArray(batch)) {
+            return batch;
+        }
+
+        const expandedBatch = [];
+
+        for (const task of batch) {
+            if (task.type !== 'LIST_CAMPAIGN_COMMENT') {
+                expandedBatch.push(task);
+                continue;
+            }
+
+            let callsRemaining = Number(task.calls || 0);
+            while (callsRemaining > 0 && queue.length > 0) {
+                if (queue[0].remainingCalls <= 0) {
+                    queue.shift();
+                    continue;
+                }
+
+                const allocatedCalls = Math.min(callsRemaining, queue[0].remainingCalls);
+                expandedBatch.push({
+                    type: 'LIST_CAMPAIGN_COMMENT',
+                    calls: allocatedCalls,
+                    input: {
+                        listCampaignId: queue[0].listCampaignId,
+                        callNumber: allocatedCalls,
+                    },
+                });
+
+                callsRemaining -= allocatedCalls;
+                queue[0].remainingCalls -= allocatedCalls;
+                if (queue[0].remainingCalls <= 0) {
+                    queue.shift();
+                }
+            }
+        }
+
+        return expandedBatch;
+    });
+}
+
 async function getScheduledTasksBeta() {
     try {
         // ── 1. Load API limits from SQLite, cross-reference with PostgreSQL ──
@@ -68,6 +119,7 @@ async function getScheduledTasksBeta() {
 
         // ── 3. Discover all active task sources ──
         const taskInputs = [];
+        const activeListCampaignQueue = [];
 
         // 3a. Sales Navigator invite forms
         const activeSNInviteQuery = {
@@ -313,6 +365,75 @@ async function getScheduledTasksBeta() {
             });
         }
 
+        // 3f. List campaigns imported from Word documents
+        try {
+            const activeListCampaignQuery = {
+                text: `SELECT lc.id, lc.name, lc."scheduledDate", COUNT(la.id) AS "pendingCount"
+                       FROM list_campaign lc
+                       JOIN list_account la ON la."listCampaignId" = lc.id
+                       WHERE lc."workerId" = $1
+                       AND lc.active = TRUE
+                       AND (lc."scheduledDate" IS NULL OR DATE(lc."scheduledDate") <= CURRENT_DATE)
+                       AND la.sent = FALSE
+                       GROUP BY lc.id, lc.name, lc."scheduledDate"
+                       HAVING COUNT(la.id) > 0`,
+                values: [this.mediaAccountId]
+            };
+            const activeListCampaigns = await rawQuery(activeListCampaignQuery, this.logger);
+            this.logger.info(`Found ${activeListCampaigns.rowCount} active list campaigns`);
+
+            if (activeListCampaigns.rowCount > 0) {
+                const totalPending = activeListCampaigns.data.reduce((sum, row) => sum + Number(row.pendingCount || 0), 0);
+                const profileApi = apis.find(a => a.api_label === 'LINKEDIN_GET_PROFILE_BY_IDENTIFIER');
+                const postApi = apis.find(a => a.api_label === 'CONTENT_COACH_POST_SEARCH');
+                const commentApi = apis.find(a => a.api_label === 'CONTENT_COACH_COMMENT');
+
+                if (totalPending > 0 && profileApi && postApi && commentApi) {
+                    const profileCheck = remainingCheck(profileApi);
+                    const postCheck = remainingCheck(postApi);
+                    const commentCheck = remainingCheck(commentApi);
+
+                    if (profileCheck.canCall && postCheck.canCall && commentCheck.canCall) {
+                        activeListCampaigns.data.forEach((campaign) => {
+                            activeListCampaignQueue.push({
+                                listCampaignId: campaign.id,
+                                remainingCalls: Number(campaign.pendingCount || 0),
+                            });
+                        });
+
+                        const remainingDay = Math.max(0, Math.min(
+                            (profileApi.limit_day || 0) - (profileApi.calls_made_day || 0),
+                            (postApi.limit_day || 0) - (postApi.calls_made_day || 0),
+                            (commentApi.limit_day || 0) - (commentApi.calls_made_day || 0)
+                        ));
+                        const remainingWeek = Math.max(0, Math.min(
+                            (profileApi.limit_week || 0) - (profileApi.calls_made_week || 0),
+                            (postApi.limit_week || 0) - (postApi.calls_made_week || 0),
+                            (commentApi.limit_week || 0) - (commentApi.calls_made_week || 0)
+                        ));
+
+                        if (remainingDay > 0 && remainingWeek > 0) {
+                            taskInputs.push({
+                                apiLabel: 'LIST_CAMPAIGN_COMMENT',
+                                taskType: 'LIST_CAMPAIGN_COMMENT',
+                                delayMin: profileApi.delay_min + postApi.delay_min + commentApi.delay_min,
+                                delayMax: profileApi.delay_max + postApi.delay_max + commentApi.delay_max,
+                                limitDay: Math.min(totalPending, remainingDay),
+                                limitWeek: Math.min(totalPending, remainingWeek),
+                                callsMadeDay: 0,
+                                callsMadeWeek: 0,
+                                weekConstrained: true,
+                            });
+                        }
+                    }
+                }
+            }
+        } catch (listCampaignError) {
+            this.logger.warn('List campaign scheduling skipped (table may not exist yet)', {
+                error: listCampaignError.message
+            });
+        }
+
         // ── 4. Call unified scheduler ──
         this.logger.info(`Task discovery complete: ${taskInputs.length} schedulable task types found`, {
             types: taskInputs.map(t => t.taskType),
@@ -322,6 +443,7 @@ async function getScheduledTasksBeta() {
         if (taskInputs.length > 0) {
             const result = await this.algorithmSchedulerBeta(taskInputs);
             taskSchedule = result.callsArr;
+            taskSchedule = expandListCampaignSchedule(taskSchedule, activeListCampaignQueue);
             this.logger.info(`Unified scheduler returned ${result.totalCalls} calls in ${result.totalTranches} tranches`);
         } else {
             // No active task types — still handle test workers and empty schedule

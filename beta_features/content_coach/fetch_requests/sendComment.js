@@ -7,7 +7,7 @@
  */
 
 const config = require('@config');
-const { handleApiError } = require('../../utilities/fetch_requests/fetch_utilities/handleApiError');
+const { handleApiError } = require('../../../worker_classes/utilities/fetch_requests/fetch_utilities/handleApiError');
 
 /**
  * Post a comment on a LinkedIn post via Unipile

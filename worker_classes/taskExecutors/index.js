@@ -25,6 +25,7 @@ const cPostSearch = require('./cPostSearch');
 const cPeopleSearch = require('./cPeopleSearch');
 const cCompanySearch = require('./cCompanySearch');
 const postEngagement = require('./postEngagement');
+const listCampaign = require('./listCampaign');
 
 /**
  * Task executor registry
@@ -56,7 +57,9 @@ const taskExecutors = {
     'c_people_search': cPeopleSearch,
     'c_company_search': cCompanySearch,
     'post_engagement': postEngagement,
-    'post_engagement_task_update': postEngagement
+    'post_engagement_task_update': postEngagement,
+    'LIST_CAMPAIGN': listCampaign,
+    'LIST_CAMPAIGN_COMMENT': listCampaign
 };
 
 /**

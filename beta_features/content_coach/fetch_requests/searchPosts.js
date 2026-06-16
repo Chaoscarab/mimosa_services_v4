@@ -9,7 +9,7 @@
  */
 
 const config = require('@config');
-const { handleApiError } = require('../../utilities/fetch_requests/fetch_utilities/handleApiError');
+const { handleApiError } = require('../../../worker_classes/utilities/fetch_requests/fetch_utilities/handleApiError');
 
 /**
  * Search LinkedIn posts via Unipile
