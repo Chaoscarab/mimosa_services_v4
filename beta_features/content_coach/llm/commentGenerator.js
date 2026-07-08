@@ -13,6 +13,8 @@
 const { generateWithFilter } = require('../../../worker_classes/utilities/llm/bannedPhraseFilter');
 const { findConflictingResearch } = require('../../../worker_classes/utilities/llm/researchFinder');
 
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-latest';
+
 /**
  * @param {Object} client - Anthropic SDK client
  * @param {string} postContent - The LinkedIn post text being commented on
@@ -81,7 +83,7 @@ Respond with ONLY the comment text. No explanations, no metadata, no quotation m
     const generateOnce = async () => {
         try {
             const msg = await client.messages.create({
-                model: "claude-sonnet-4-20250514",
+                model: ANTHROPIC_MODEL,
                 max_tokens: 500,
                 messages: [{ role: "user", content: prompt }]
             });

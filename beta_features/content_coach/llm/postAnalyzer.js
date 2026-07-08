@@ -18,6 +18,8 @@
  * @param {Object} logger
  * @returns {Promise<{success: boolean, selectedPosts?: Array, error?: string}>}
  */
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-latest';
+
 async function analyzePosts(client, posts, profileInfo, campaignGoal, backgroundSummary, logger) {
     // Trim posts to essential fields
     const postSummaries = posts.map((p, i) => ({
@@ -71,7 +73,7 @@ Do NOT select posts where a comment would feel forced or off-topic.`;
 
     try {
         const msg = await client.messages.create({
-            model: "claude-sonnet-4-20250514",
+            model: ANTHROPIC_MODEL,
             max_tokens: 1500,
             messages: [{ role: "user", content: prompt }]
         });

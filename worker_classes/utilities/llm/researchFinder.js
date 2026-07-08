@@ -17,6 +17,8 @@
  * @param {Object} logger
  * @returns {Promise<{success: boolean, research?: string, error?: string}>}
  */
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-latest';
+
 async function findConflictingResearch(client, postContent, logger) {
     const prompt = `You are an academic research analyst. Read this LinkedIn post and identify ONE specific peer-reviewed study, published research finding, or well-documented industry data that SUPPORTS and REINFORCES the post's main claim. This should be data that backs up what the author is saying, adds credibility to their point, or provides additional evidence that strengthens their argument.
 
@@ -40,7 +42,7 @@ IMPORTANT: Only reference research you are confident is real. Do not fabricate s
 
     try {
         const msg = await client.messages.create({
-            model: 'claude-sonnet-4-20250514',
+            model: ANTHROPIC_MODEL,
             max_tokens: 500,
             messages: [{ role: 'user', content: prompt }]
         });

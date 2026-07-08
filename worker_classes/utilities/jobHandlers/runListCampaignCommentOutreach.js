@@ -31,11 +31,12 @@ function extractIdentifierFromLinkedInUrl(linkedinUrl) {
             return null;
         }
 
-        if (['in', 'company', 'school'].includes(parts[0].toLowerCase()) && parts[1]) {
+        // Only person profile URLs are valid for getProfileByIdentifier in this flow.
+        if (parts[0].toLowerCase() === 'in' && parts[1]) {
             return decodeURIComponent(parts[1]);
         }
 
-        return decodeURIComponent(parts[parts.length - 1]);
+        return null;
     } catch (_error) {
         return null;
     }

@@ -2,6 +2,8 @@ const Anthropic = require('@anthropic-ai/sdk');
 const { generateWithFilter } = require('./bannedPhraseFilter');
 const { findConflictingResearch } = require('./researchFinder');
 
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-latest';
+
 /**
  * Create a per-worker Anthropic client instance.
  * Each worker thread gets its own lightweight, stateless client.
@@ -53,7 +55,7 @@ Provide a comprehensive, structured style summary that another AI could use as a
 
     try {
         const msg = await client.messages.create({
-            model: "claude-sonnet-4-20250514",
+            model: ANTHROPIC_MODEL,
             max_tokens: 2000,
             messages: [
                 {
@@ -136,7 +138,7 @@ Respond with ONLY the comment text, no explanations or metadata.`;
     const generateOnce = async () => {
         try {
             const msg = await client.messages.create({
-                model: "claude-sonnet-4-20250514",
+                model: ANTHROPIC_MODEL,
                 max_tokens: 500,
                 messages: [
                     {
