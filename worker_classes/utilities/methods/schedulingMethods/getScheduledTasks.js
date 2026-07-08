@@ -396,10 +396,43 @@ async function getScheduledTasksBeta() {
                 const postApi = apis.find(a => a.api_label === 'CONTENT_COACH_POST_SEARCH');
                 const commentApi = apis.find(a => a.api_label === 'CONTENT_COACH_COMMENT');
 
+                if (totalPending <= 0) {
+                    this.logger.info('List campaign post search scheduling skipped: no unsent list accounts');
+                }
+
+                if (!profileApi || !postApi || !commentApi) {
+                    this.logger.warn('List campaign post search scheduling skipped: required API limits missing', {
+                        hasProfileApi: Boolean(profileApi),
+                        hasPostApi: Boolean(postApi),
+                        hasCommentApi: Boolean(commentApi),
+                    });
+                }
+
                 if (totalPending > 0 && profileApi && postApi && commentApi) {
                     const profileCheck = remainingCheck(profileApi);
                     const postCheck = remainingCheck(postApi);
                     const commentCheck = remainingCheck(commentApi);
+
+                    if (!profileCheck.canCall || !postCheck.canCall || !commentCheck.canCall) {
+                        this.logger.info('List campaign post search scheduling skipped: API limit reached', {
+                            totalPending,
+                            profileApi: {
+                                remainingDay: profileCheck.remainingDay,
+                                remainingWeek: profileCheck.remainingWeek,
+                                remainingMonth: profileCheck.remainingMonth,
+                            },
+                            postApi: {
+                                remainingDay: postCheck.remainingDay,
+                                remainingWeek: postCheck.remainingWeek,
+                                remainingMonth: postCheck.remainingMonth,
+                            },
+                            commentApi: {
+                                remainingDay: commentCheck.remainingDay,
+                                remainingWeek: commentCheck.remainingWeek,
+                                remainingMonth: commentCheck.remainingMonth,
+                            },
+                        });
+                    }
 
                     if (profileCheck.canCall && postCheck.canCall && commentCheck.canCall) {
                         activeListCampaigns.data.forEach((campaign) => {
@@ -457,8 +490,18 @@ async function getScheduledTasksBeta() {
             const campaignsWithPendingConnections = await rawQuery(outreachConnectionQueueQuery, this.logger);
             if (campaignsWithPendingConnections.rowCount > 0) {
                 const inviteApi = apis.find(a => a.api_label === 'LINKEDIN_INVITE_CLASSIC');
+                if (!inviteApi) {
+                    this.logger.warn('List campaign connection request scheduling skipped: LINKEDIN_INVITE_CLASSIC API limits missing');
+                }
                 if (inviteApi) {
                     const inviteApiCheck = remainingCheck(inviteApi);
+                    if (!inviteApiCheck.canCall) {
+                        this.logger.info('List campaign connection request scheduling skipped: invite API limit reached', {
+                            remainingDay: inviteApiCheck.remainingDay,
+                            remainingWeek: inviteApiCheck.remainingWeek,
+                            remainingMonth: inviteApiCheck.remainingMonth,
+                        });
+                    }
                     if (inviteApiCheck.canCall) {
                         campaignsWithPendingConnections.data.forEach((campaign) => {
                             listCampaignQueues.LIST_CAMPAIGN_CONNECTION_REQUEST.push({
