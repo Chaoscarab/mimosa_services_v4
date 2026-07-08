@@ -1,5 +1,6 @@
 const { parentPort } = require('worker_threads');
 const { runListCampaignCommentOutreach } = require('../utilities/jobHandlers/runListCampaignCommentOutreach');
+const { runListCampaignConnectionRequests } = require('../utilities/jobHandlers/runListCampaignConnectionRequests');
 
 async function execute(task, processor) {
     const taskId = task.id || `list-campaign-${Date.now()}`;
@@ -7,10 +8,18 @@ async function execute(task, processor) {
     try {
         processor.currentTask = task;
 
-        const result = await runListCampaignCommentOutreach.call(processor, {
-            listCampaignId: task.input?.listCampaignId,
-            callNumber: task.input?.callNumber || task.calls,
-        });
+        let result;
+        if (task.type === 'LIST_CAMPAIGN_CONNECTION_REQUEST') {
+            result = await runListCampaignConnectionRequests.call(processor, {
+                listCampaignId: task.input?.listCampaignId,
+                callNumber: task.input?.callNumber || task.calls,
+            });
+        } else {
+            result = await runListCampaignCommentOutreach.call(processor, {
+                listCampaignId: task.input?.listCampaignId,
+                callNumber: task.input?.callNumber || task.calls,
+            });
+        }
 
         parentPort.postMessage({
             type: 'taskComplete',
@@ -20,8 +29,9 @@ async function execute(task, processor) {
             data: result,
         });
     } catch (error) {
-        processor.logger.error('Error performing LIST_CAMPAIGN_COMMENT task', {
+        processor.logger.error('Error performing list campaign task', {
             taskId,
+            taskType: task.type,
             error: error.message,
             stack: error.stack,
         });

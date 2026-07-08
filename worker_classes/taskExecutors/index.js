@@ -59,7 +59,9 @@ const taskExecutors = {
     'post_engagement': postEngagement,
     'post_engagement_task_update': postEngagement,
     'LIST_CAMPAIGN': listCampaign,
-    'LIST_CAMPAIGN_COMMENT': listCampaign
+    'LIST_CAMPAIGN_COMMENT': listCampaign,
+    'LIST_CAMPAIGN_POST_SEARCH': listCampaign,
+    'LIST_CAMPAIGN_CONNECTION_REQUEST': listCampaign
 };
 
 /**

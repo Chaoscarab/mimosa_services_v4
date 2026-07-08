@@ -20,14 +20,17 @@ const { remainingCheck } = require('../../jobHandlers/jobUtilities/remainingChec
 const { getUnipileAccount } = require('../../fetch_requests/getUnipileAccount');
 const config = require('@config');
 
-function expandListCampaignSchedule(taskSchedule, campaignQueue) {
-    if (!Array.isArray(taskSchedule) || campaignQueue.length === 0) {
+function expandCampaignSchedule(taskSchedule, campaignQueues) {
+    if (!Array.isArray(taskSchedule) || !campaignQueues || Object.keys(campaignQueues).length === 0) {
         return taskSchedule;
     }
 
-    const queue = campaignQueue
-        .map((campaign) => ({ ...campaign }))
-        .filter((campaign) => campaign.remainingCalls > 0);
+    const queuesByTaskType = Object.entries(campaignQueues).reduce((acc, [taskType, queue]) => {
+        acc[taskType] = (Array.isArray(queue) ? queue : [])
+            .map((campaign) => ({ ...campaign }))
+            .filter((campaign) => campaign.remainingCalls > 0);
+        return acc;
+    }, {});
 
     return taskSchedule.map((batch) => {
         if (!Array.isArray(batch)) {
@@ -37,7 +40,9 @@ function expandListCampaignSchedule(taskSchedule, campaignQueue) {
         const expandedBatch = [];
 
         for (const task of batch) {
-            if (task.type !== 'LIST_CAMPAIGN_COMMENT') {
+            const queue = queuesByTaskType[task.type];
+
+            if (!queue || queue.length === 0) {
                 expandedBatch.push(task);
                 continue;
             }
@@ -51,7 +56,7 @@ function expandListCampaignSchedule(taskSchedule, campaignQueue) {
 
                 const allocatedCalls = Math.min(callsRemaining, queue[0].remainingCalls);
                 expandedBatch.push({
-                    type: 'LIST_CAMPAIGN_COMMENT',
+                    type: task.type,
                     calls: allocatedCalls,
                     input: {
                         listCampaignId: queue[0].listCampaignId,
@@ -119,7 +124,10 @@ async function getScheduledTasksBeta() {
 
         // ── 3. Discover all active task sources ──
         const taskInputs = [];
-        const activeListCampaignQueue = [];
+        const listCampaignQueues = {
+            LIST_CAMPAIGN_POST_SEARCH: [],
+            LIST_CAMPAIGN_CONNECTION_REQUEST: [],
+        };
 
         // 3a. Sales Navigator invite forms
         const activeSNInviteQuery = {
@@ -395,7 +403,7 @@ async function getScheduledTasksBeta() {
 
                     if (profileCheck.canCall && postCheck.canCall && commentCheck.canCall) {
                         activeListCampaigns.data.forEach((campaign) => {
-                            activeListCampaignQueue.push({
+                            listCampaignQueues.LIST_CAMPAIGN_POST_SEARCH.push({
                                 listCampaignId: campaign.id,
                                 remainingCalls: Number(campaign.pendingCount || 0),
                             });
@@ -414,12 +422,67 @@ async function getScheduledTasksBeta() {
 
                         if (remainingDay > 0 && remainingWeek > 0) {
                             taskInputs.push({
-                                apiLabel: 'LIST_CAMPAIGN_COMMENT',
-                                taskType: 'LIST_CAMPAIGN_COMMENT',
+                                apiLabel: 'LIST_CAMPAIGN_POST_SEARCH',
+                                taskType: 'LIST_CAMPAIGN_POST_SEARCH',
                                 delayMin: profileApi.delay_min + postApi.delay_min + commentApi.delay_min,
                                 delayMax: profileApi.delay_max + postApi.delay_max + commentApi.delay_max,
                                 limitDay: Math.min(totalPending, remainingDay),
                                 limitWeek: Math.min(totalPending, remainingWeek),
+                                callsMadeDay: 0,
+                                callsMadeWeek: 0,
+                                weekConstrained: true,
+                            });
+                        }
+                    }
+                }
+            }
+
+            const outreachConnectionQueueQuery = {
+                text: `SELECT lc.id, lc.name, lc."scheduledDate", COUNT(lco.id) AS "pendingCount"
+                       FROM list_campaign lc
+                       JOIN list_campaign_outreach lco ON lco."listCampaignId" = lc.id
+                       LEFT JOIN "Invitation" inv
+                         ON inv."invitedUserId" = lco."profileId"
+                        AND inv."mediaAccountId" = lc."workerId"
+                       WHERE lc."workerId" = $1
+                       AND lc.active = TRUE
+                       AND lco.sent = TRUE
+                       AND inv.id IS NULL
+                       AND (lc."scheduledDate" IS NULL OR DATE(lc."scheduledDate") <= CURRENT_DATE)
+                       GROUP BY lc.id, lc.name, lc."scheduledDate"
+                       HAVING COUNT(lco.id) > 0`,
+                values: [this.mediaAccountId]
+            };
+
+            const campaignsWithPendingConnections = await rawQuery(outreachConnectionQueueQuery, this.logger);
+            if (campaignsWithPendingConnections.rowCount > 0) {
+                const inviteApi = apis.find(a => a.api_label === 'LINKEDIN_INVITE_CLASSIC');
+                if (inviteApi) {
+                    const inviteApiCheck = remainingCheck(inviteApi);
+                    if (inviteApiCheck.canCall) {
+                        campaignsWithPendingConnections.data.forEach((campaign) => {
+                            listCampaignQueues.LIST_CAMPAIGN_CONNECTION_REQUEST.push({
+                                listCampaignId: campaign.id,
+                                remainingCalls: Number(campaign.pendingCount || 0),
+                            });
+                        });
+
+                        const totalConnectionCandidates = campaignsWithPendingConnections.data.reduce(
+                            (sum, row) => sum + Number(row.pendingCount || 0),
+                            0
+                        );
+                        const apiCfg = config.APIs?.find(a => a.label === 'LINKEDIN_INVITE_CLASSIC');
+                        const remainingInviteDay = Math.max(0, (inviteApi.limit_day || 0) - (inviteApi.calls_made_day || 0));
+                        const remainingInviteWeek = Math.max(0, (inviteApi.limit_week || 0) - (inviteApi.calls_made_week || 0));
+
+                        if (remainingInviteDay > 0 && remainingInviteWeek > 0) {
+                            taskInputs.push({
+                                apiLabel: 'LIST_CAMPAIGN_CONNECTION_REQUEST',
+                                taskType: 'LIST_CAMPAIGN_CONNECTION_REQUEST',
+                                delayMin: inviteApi.delay_min,
+                                delayMax: inviteApi.delay_max,
+                                limitDay: Math.min(totalConnectionCandidates, apiCfg?.limit_day ?? remainingInviteDay, remainingInviteDay),
+                                limitWeek: Math.min(totalConnectionCandidates, apiCfg?.limit_week ?? remainingInviteWeek, remainingInviteWeek),
                                 callsMadeDay: 0,
                                 callsMadeWeek: 0,
                                 weekConstrained: true,
@@ -443,7 +506,7 @@ async function getScheduledTasksBeta() {
         if (taskInputs.length > 0) {
             const result = await this.algorithmSchedulerBeta(taskInputs);
             taskSchedule = result.callsArr;
-            taskSchedule = expandListCampaignSchedule(taskSchedule, activeListCampaignQueue);
+            taskSchedule = expandCampaignSchedule(taskSchedule, listCampaignQueues);
             this.logger.info(`Unified scheduler returned ${result.totalCalls} calls in ${result.totalTranches} tranches`);
         } else {
             // No active task types — still handle test workers and empty schedule
