@@ -9,7 +9,7 @@ async function execute(task, processor) {
         processor.currentTask = task;
 
         let result;
-        if (task.type === 'LIST_CAMPAIGN_CONNECTION_REQUEST') {
+        if (task.type === 'LIST_CAMPAIGN_CONNECTION_REQUEST' || task.type === 'list_followup') {
             result = await runListCampaignConnectionRequests.call(processor, {
                 listCampaignId: task.input?.listCampaignId,
                 callNumber: task.input?.callNumber || task.calls,

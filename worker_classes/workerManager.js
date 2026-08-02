@@ -1080,7 +1080,7 @@ class WorkerManager {
 
     }
 
-    sendFormUpdate(workspaceId, mediaAccountId, action, form, formId) {
+    sendFormUpdate(workspaceId, mediaAccountId, action, form, formId, campaignType = null) {
         const targetMediaAccountId = String(mediaAccountId);
         const workerProcess = Array.from(this.processes.values()).find((p) =>
             String(p.workspaceId) === String(workspaceId)
@@ -1091,8 +1091,8 @@ class WorkerManager {
             return { status: 'not_found', message: `No worker for mediaAccountId ${mediaAccountId}` };
         }
         try {
-            workerProcess.worker.postMessage({ type: 'formUpdate', action, form, formId });
-            this.logger.info(`Sent formUpdate to worker ${workerProcess.id}`, { action, form, formId });
+            workerProcess.worker.postMessage({ type: 'formUpdate', action, form, formId, campaignType });
+            this.logger.info(`Sent formUpdate to worker ${workerProcess.id}`, { action, form, formId, campaignType });
             return { status: 'notified', message: `Worker ${workerProcess.id} notified of ${action} ${form}` };
         } catch (error) {
             this.logger.error(`Error sending formUpdate to worker ${workerProcess.id}:`, error);

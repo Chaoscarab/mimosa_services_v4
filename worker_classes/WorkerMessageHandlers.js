@@ -579,8 +579,8 @@ async function handleUserInterrupt(message, processor) {
  * Handle formUpdate messages — triggered when the user creates, updates, or deletes a post or campaign
  */
 async function handleFormUpdate(message, processor) {
-    const { action, form, formId } = message;
-    processor.logger.info(`formUpdate received: ${action} ${form}`, { formId });
+    const { action, form, formId, campaignType } = message;
+    processor.logger.info(`formUpdate received: ${action} ${form}`, { formId, campaignType });
 
     if (form === 'post') {
         // Clear the current time-bound watch so it doesn't fire for stale data
@@ -642,6 +642,7 @@ async function handleFormUpdate(message, processor) {
             'LIST_CAMPAIGN_COMMENT',
             'LIST_CAMPAIGN_POST_SEARCH',
             'LIST_CAMPAIGN_CONNECTION_REQUEST',
+            'list_followup',
         ];
         if (processor.currentTask && campaignTaskTypes.includes(processor.currentTask.type)) {
             processor.logger.info(`Interrupting current campaign task after ${action}`, {

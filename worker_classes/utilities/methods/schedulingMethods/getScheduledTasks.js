@@ -126,7 +126,7 @@ async function getScheduledTasksBeta() {
         const taskInputs = [];
         const listCampaignQueues = {
             LIST_CAMPAIGN_POST_SEARCH: [],
-            LIST_CAMPAIGN_CONNECTION_REQUEST: [],
+            list_followup: [],
         };
 
         // 3a. Sales Navigator invite forms
@@ -470,6 +470,7 @@ async function getScheduledTasksBeta() {
                 }
             }
 
+            // Follow-up invites only go out once the comment outreach entry is at least 3 days old.
             const outreachConnectionQueueQuery = {
                 text: `SELECT lc.id, lc.name, lc."scheduledDate", COUNT(lco.id) AS "pendingCount"
                        FROM list_campaign lc
@@ -481,6 +482,7 @@ async function getScheduledTasksBeta() {
                        AND lc.active = TRUE
                        AND lco.sent = TRUE
                        AND inv.id IS NULL
+                       AND lco."createdAt" <= NOW() - INTERVAL '3 days'
                        AND (lc."scheduledDate" IS NULL OR DATE(lc."scheduledDate") <= CURRENT_DATE)
                        GROUP BY lc.id, lc.name, lc."scheduledDate"
                        HAVING COUNT(lco.id) > 0`,
@@ -488,6 +490,7 @@ async function getScheduledTasksBeta() {
             };
 
             const campaignsWithPendingConnections = await rawQuery(outreachConnectionQueueQuery, this.logger);
+            this.logger.info(`Found ${campaignsWithPendingConnections.rowCount} list campaign(s) with follow-up connection requests due`);
             if (campaignsWithPendingConnections.rowCount > 0) {
                 const inviteApi = apis.find(a => a.api_label === 'LINKEDIN_INVITE_CLASSIC');
                 if (!inviteApi) {
@@ -496,7 +499,7 @@ async function getScheduledTasksBeta() {
                 if (inviteApi) {
                     const inviteApiCheck = remainingCheck(inviteApi);
                     if (!inviteApiCheck.canCall) {
-                        this.logger.info('List campaign connection request scheduling skipped: invite API limit reached', {
+                        this.logger.info('List follow-up scheduling skipped: invite API limit reached', {
                             remainingDay: inviteApiCheck.remainingDay,
                             remainingWeek: inviteApiCheck.remainingWeek,
                             remainingMonth: inviteApiCheck.remainingMonth,
@@ -504,7 +507,7 @@ async function getScheduledTasksBeta() {
                     }
                     if (inviteApiCheck.canCall) {
                         campaignsWithPendingConnections.data.forEach((campaign) => {
-                            listCampaignQueues.LIST_CAMPAIGN_CONNECTION_REQUEST.push({
+                            listCampaignQueues.list_followup.push({
                                 listCampaignId: campaign.id,
                                 remainingCalls: Number(campaign.pendingCount || 0),
                             });
@@ -521,7 +524,7 @@ async function getScheduledTasksBeta() {
                         if (remainingInviteDay > 0 && remainingInviteWeek > 0) {
                             taskInputs.push({
                                 apiLabel: 'LIST_CAMPAIGN_CONNECTION_REQUEST',
-                                taskType: 'LIST_CAMPAIGN_CONNECTION_REQUEST',
+                                taskType: 'list_followup',
                                 delayMin: inviteApi.delay_min,
                                 delayMax: inviteApi.delay_max,
                                 limitDay: Math.min(totalConnectionCandidates, apiCfg?.limit_day ?? remainingInviteDay, remainingInviteDay),
@@ -533,6 +536,8 @@ async function getScheduledTasksBeta() {
                         }
                     }
                 }
+            } else {
+                this.logger.info('List follow-up scheduling skipped: no outreach profiles older than 3 days pending invite');
             }
         } catch (listCampaignError) {
             this.logger.warn('List campaign scheduling skipped (table may not exist yet)', {

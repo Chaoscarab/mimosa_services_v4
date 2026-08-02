@@ -68,6 +68,7 @@ async function getPendingOutreachProfiles(processor, listCampaignId, limit) {
                AND lc.active = TRUE
                AND lco.sent = TRUE
                AND inv.id IS NULL
+               AND lco."createdAt" <= NOW() - INTERVAL '3 days'
                ORDER BY lco."createdAt" ASC
                LIMIT $3`,
         values: [listCampaignId, processor.mediaAccountId, limit]

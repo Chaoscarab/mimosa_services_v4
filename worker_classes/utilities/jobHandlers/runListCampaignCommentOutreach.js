@@ -7,6 +7,14 @@ const { sendComment } = require('../../../beta_features/content_coach/fetch_requ
 const { analyzePosts } = require('../../../beta_features/content_coach/llm/postAnalyzer');
 const { generateEngagementComment } = require('../../../beta_features/content_coach/llm/commentGenerator');
 
+const MAX_POSTS_TO_RANK = 10;
+
+function postTimestamp(post) {
+    const raw = post.created_at || post.date || post.posted_at || post.parsed_datetime;
+    const parsed = typeof raw === 'number' ? raw : Date.parse(raw);
+    return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 function extractIdentifierFromLinkedInUrl(linkedinUrl) {
     if (!linkedinUrl || typeof linkedinUrl !== 'string') {
         return null;
@@ -224,10 +232,13 @@ async function runListCampaignCommentOutreach(data) {
         }
         await updateApiUsage(this, postApi);
 
-        const posts = postsResult.response.items.filter((post) => {
-            const text = post.text || post.content || '';
-            return Boolean(text && String(text).trim());
-        });
+        const posts = postsResult.response.items
+            .filter((post) => {
+                const text = post.text || post.content || '';
+                return Boolean(text && String(text).trim());
+            })
+            .sort((a, b) => postTimestamp(b) - postTimestamp(a))
+            .slice(0, MAX_POSTS_TO_RANK);
 
         if (posts.length === 0) {
             results.skipped += 1;

@@ -46,7 +46,7 @@ router.post('/log-request', (req, res) => {
  */
 router.post('/notify', async (req, res) => {
   try {
-    const { mediaAccountId, action, form, formId } = req.body;
+    const { mediaAccountId, action, form, formId, campaignType } = req.body;
     const workspaceId = req.workspaceId;
 
     if (!mediaAccountId || !action || !form) {
@@ -119,13 +119,14 @@ router.post('/notify', async (req, res) => {
     }
 
     // Forward message to the worker thread
-    const result = manager.sendFormUpdate(workspaceId, mediaAccountId, action, form, formId);
+    const result = manager.sendFormUpdate(workspaceId, mediaAccountId, action, form, formId, campaignType || null);
 
     // Emit socket event so frontend gets notified
     manager.emitWorkerEvent(workspaceId, mediaAccountId, 'campaign_updated', {
       action,
       form,
       formId,
+      campaignType: campaignType || null,
     });
 
     res.json({ success: true, ...result });
